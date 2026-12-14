@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/perfect-scrollbar/1.5.5/css/perfect-scrollbar.min.css">
-<link rel="stylesheet" href="assets/css/theme.css?v=8">
+<link rel="stylesheet" href="assets/css/theme.css?v=7">
 <script>
 try{document.documentElement.dataset.theme=localStorage.getItem('vltl_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}
 /* chưa đăng nhập → hiện màn hình đăng nhập ngay, tránh nhấp nháy giao diện chính */
@@ -48,7 +48,7 @@ try{if(!sessionStorage.getItem('vltl_adm')&&!sessionStorage.getItem('vltl_stf')&
   <div class="hd-brand d-lg-none"><img src="logo.png" alt="Logo bệnh viện" width="32" height="32"></div>
   <div class="hd-search">
     <i class="fas fa-search" aria-hidden="true"></i>
-    <input id="q" type="search" placeholder="Tìm kiếm" aria-label="Tìm kiếm" autocomplete="off">
+    <input id="q" type="search" placeholder="Tìm trang, kỹ thuật…  (phím /)" aria-label="Tìm kiếm" autocomplete="off">
     <div id="qres" class="qres" hidden></div>
   </div>
   <div class="hd-right">
@@ -87,7 +87,7 @@ addEventListener('error',function(e){var t=e.target&&e.target.src,m=t?('Không t
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/perfect-scrollbar/1.5.5/perfect-scrollbar.min.js"></script>
 <script src="assets/js/data.js?v=7"></script>
-<script src="assets/js/app.js?v=11"></script>
+<script src="assets/js/app.js?v=12"></script>
 <script src="assets/js/trolyao-widget.js?v=1"></script>
 </body>
 </html>
