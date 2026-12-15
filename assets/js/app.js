@@ -268,12 +268,13 @@ const scrollSec=id=>{const el=document.getElementById('ad-'+id);if(!el)return;if
 function navSec(h){const parts=h.replace(/^#\/?/,'').split('/');if(parts[0]==='khoa')kscroll(parts[1]||'tong-quan');else if(parts[0]==='daotao'){const id=parts[1]||'tong-quan';HIDE_SEC.includes(id)?toggleSec(id):scrollSec(id)}}
 $('#menu').addEventListener('click',e=>{const a=e.target.closest('a.sub,a.grp');if(!a)return;document.body.classList.remove('open');if(location.hash===a.dataset.h){e.preventDefault();navSec(a.dataset.h)}});
 /* ===== Quản trị viên: Tổng quan → Mở thi → Vòng quay → Kết quả → Học viên → Nhật ký ===== */
-function editLeave(k){const x=sbyk(k);if(!x)return;const mt=META[k]||{},ld=a=>(a||[]).map(l=>typeof l==='string'?l:l.d).join(', ');
- const m=modal(`<h5>Nghỉ / bù – ${esc(x.n)}</h5><label>Ngày nghỉ (dd/mm/yyyy, cách nhau dấu phẩy)</label><input class="form-control" id="lv" value="${esc(ld(mt.leaves))}"><label class="mt-2">Ngày bù</label><input class="form-control" id="mu" value="${esc(ld(mt.makeup))}"><div class="d-flex mt-3" style="gap:8px"><button class="btn btn-primary" id="ls">Lưu</button><button class="btn btn-soft ml-auto" id="lc">Đóng</button></div>`);
+function editLeave(k){const x=sbyk(k);if(!x)return;const mt=META[k]||{},ld=a=>(a||[]).map(lvTxt);
+ const m=modal(`<h5>Nghỉ / bù – ${esc(x.n)}</h5><label>Ngày nghỉ (dd/mm/yyyy; nghỉ nửa ngày thì thêm “sáng” hoặc “chiều”; cách nhau dấu phẩy)</label><input class="form-control" id="lv" value="${esc(ld(mt.leaves).join(', '))}"><label class="mt-2">Ngày bù</label><input class="form-control" id="mu" value="${esc(ld(mt.makeup).join(', '))}"><div class="d-flex mt-3" style="gap:8px"><button class="btn btn-primary" id="ls">Lưu</button><button class="btn btn-soft ml-auto" id="lc">Đóng</button></div>`);
  $('#lc',m).onclick=()=>m.remove();
  $('#ls',m).onclick=()=>{const P=v=>v.split(/[,;]+/).map(t=>t.trim()).filter(Boolean),a=P($('#lv',m).value),b=P($('#mu',m).value);
-  if([...a,...b].some(d=>!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d)))return toast('Ngày phải theo dạng dd/mm/yyyy',1);
-  const keep=(old,L)=>L.map(d=>(old||[]).find(l=>l&&l.d===d)||d);
+  if([...a,...b].some(t=>!LV_RX.test(t)))return toast('Ngày phải theo dạng dd/mm/yyyy (có thể thêm “sáng” hoặc “chiều”)',1);
+  const keep=(old,L)=>L.map(t=>{const q=t.match(LV_RX),d=q[1],sc=q[2]?(/^s/i.test(q[2])?'S':'C'):'';
+   return (old||[]).find(l=>(typeof l==='string'?l:l&&l.d)===d&&(typeof l==='string'?'':(l&&l.s)||'')===sc)||(sc?{d,s:sc}:d)});
   META[k]={...META[k],leaves:keep(mt.leaves,a),makeup:keep(mt.makeup,b)};saveMeta();audit('Cập nhật ngày nghỉ/bù của '+x.n+' (nghỉ '+a.length+', bù '+b.length+')');m.remove();R.stuList(STU_LIST)}}
 R.admin=async sec=>{if(!ADM&&!STF)return showLogin();const ST=!ADM;   // nhân viên khoa: chỉ Tổng quan, Phân phòng, Điểm danh
  head('fa-user-graduate','Đào tạo học viên',ST?'Tổng quan, phân phòng, điểm danh':'Tổng quan, mở thi, vòng quay, kết quả, dữ liệu');buildMenu();view.innerHTML=skeleton();if(!ST)await Promise.all([pullResults(),pullAudit()]);
@@ -310,10 +311,10 @@ R.stuList=async i=>{if(!ADM&&!STF)return showLogin();
  STU_LIST=(i===undefined||i==='all')?'all':String(+i);const all=STU_LIST==='all',gi=all?-1:+STU_LIST;
  head('fa-users',all?'Tổng học viên':'Học viên – '+(SUBJ[gi]||''),'Danh sách học viên'+(all?' toàn khoa':' theo đối tượng'));buildMenu();
  const list=students.filter(s=>{if(all)return true;const o=SUBJ.indexOf(nobj(s.t));return(o<0?SUBJ.length-1:o)===gi}),
- ld=a=>(a||[]).map(l=>typeof l==='string'?l:l.d),th=a=>`<thead><tr>${a.map(x=>`<th>${x}</th>`).join('')}</tr></thead>`,
+ ld=a=>(a||[]).map(lvTxt),th=a=>`<thead><tr>${a.map(x=>`<th>${x}</th>`).join('')}</tr></thead>`,
  SHEET='https://docs.google.com/spreadsheets/d/10BKtykiTg_3df4r4rL-Lg9bLwz5r3Tka/edit?gid=565591906#gid=565591906';
  const rows=list.map((s,n)=>{const k=skey(s),mt=META[k]||{},lv=ld(mt.leaves),mu=ld(mt.makeup);
-  return `<tr class="click" data-n="${esc(s.n)}"><td data-l="STT">${n+1}</td><td data-l="Họ tên"><span class="av-sm">${esc(initials(s.n))}</span>${esc(s.n)}</td><td data-l="Chức danh">${esc(s.t||'—')}</td><td data-l="Thời gian TH">${esc(s.tg||((s.from||'—')+' → '+(s.to||'—')))}</td><td data-l="SĐT">${s.phone?(ADM?`<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a>`:esc(mk(s.phone,0,3))):'—'}</td><td data-l="Tổng ngày nghỉ"><b>${lv.length}</b></td><td data-l="Ngày nghỉ">${esc(lv.join(', ')||'—')}</td><td data-l="Ngày bù">${esc(mu.join(', ')||'—')}</td>${ADM?`<td class="no-print"><button class="btn btn-soft btn-sm" data-lv="${esc(k)}" aria-label="Sửa ngày nghỉ, ngày bù của ${esc(s.n)}"><i class="fas fa-pen"></i></button></td>`:''}</tr>`}).join('');
+  return `<tr class="click" data-n="${esc(s.n)}"><td data-l="STT">${n+1}</td><td data-l="Họ tên"><span class="av-sm">${esc(initials(s.n))}</span>${esc(s.n)}</td><td data-l="Chức danh">${esc(s.t||'—')}</td><td data-l="Thời gian TH">${esc(s.tg||((s.from||'—')+' → '+(s.to||'—')))}</td><td data-l="SĐT">${s.phone?(ADM?`<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a>`:esc(mk(s.phone,0,3))):'—'}</td><td data-l="Tổng ngày nghỉ"><b>${lvUnits(mt.leaves)}</b></td><td data-l="Ngày nghỉ">${esc(lv.join(', ')||'—')}</td><td data-l="Ngày bù">${esc(mu.join(', ')||'—')}</td>${ADM?`<td class="no-print"><button class="btn btn-soft btn-sm" data-lv="${esc(k)}" aria-label="Sửa ngày nghỉ, ngày bù của ${esc(s.n)}"><i class="fas fa-pen"></i></button></td>`:''}</tr>`}).join('');
  view.innerHTML=crumb('<a class="btn btn-soft" href="#/daotao">Đào tạo học viên</a>')+`<div class="card"><div class="card-header"><span>${all?'Tổng học viên':esc(SUBJ[gi])} <span class="badge badge-pill bg-ok">${list.length}</span></span></div>
   <div class="card-body pb-0"><p class="text-muted mb-2">Nguồn: ${STU_SRC?esc(STU_SRC):(STU_ERR?'lỗi: '+esc(STU_ERR):'dữ liệu máy chủ'+(OK?'':' (chưa kết nối)'))}${ADM?` · <a href="${SHEET}" target="_blank" rel="noopener">Mở Google Sheet DS học viên</a>`:''} · Bấm vào dòng để xem thông tin học viên.</p>
   ${ADM?'<details class="no-print mb-2"><summary class="text-muted" style="cursor:pointer">Nhập thêm từ Excel (tùy chọn)</summary><p class="text-muted mt-2">Cột: Họ tên | Ngày sinh | Từ ngày | Đến ngày | Phòng | Đối tượng</p><input type="file" id="imp" accept=".xlsx,.xls" aria-label="Chọn file Excel"></details>':''}</div>
@@ -515,8 +516,9 @@ function attRoster(date,ses){
   seen[p.k]=1;L.push({k:p.k,x,room:id,rname:name,note:p.note||''})}));
  return L}
 /* Nghỉ phép đã duyệt: META[skey].leaves ('dd/mm/yyyy' hoặc {d,...}); bỏ qua mục có cờ từ chối/chờ duyệt */
-const attLeave=(x,s)=>((META[skey(x)]||{}).leaves||[]).some(l=>{
+const attLeave=(x,s,ses)=>((META[skey(x)]||{}).leaves||[]).some(l=>{
  if(l&&typeof l==='object'&&(l.ok===false||l.approved===false||/tu choi|cho duyet|pending|reject/.test(nz(l.status||''))))return false;
+ if(l&&typeof l==='object'&&l.s&&ses&&l.s!==ses)return false;   // nghỉ riêng buổi sáng/chiều: chỉ gợi ý đúng buổi đó
  const D=parseDMY(typeof l==='string'?l:l&&l.d);return !!D&&isoD(D)===s});
 
 /* --- Tải / dựng dữ liệu --- */
@@ -532,7 +534,7 @@ function attBuild(){
  const idx={};AT.rows.forEach(r=>{if(r.d===AT.date&&r.s===AT.s)idx[r.k]=r});AT.cur={};
  attRoster(AT.date,AT.s).forEach(e=>{const r=idx[e.k];
   if(r)AT.cur[e.k]={s:r.st,note:r.note||''};
-  else if(attLeave(e.x,AT.date))AT.cur[e.k]={s:'E',note:'Có đơn xin nghỉ phép',sug:true}})}   // gợi ý, lưu khi bấm Lưu
+  else if(attLeave(e.x,AT.date,AT.s))AT.cur[e.k]={s:'E',note:'Có đơn xin nghỉ phép',sug:true}})}   // gợi ý, lưu khi bấm Lưu
 function attStat(){const m={};AT.rows.forEach(r=>{const o=m[r.k]||(m[r.k]={P:0,L:0,E:0,U:0});if(o[r.st]!=null)o[r.st]++});return m}
 /* Chuyên cần = (Có mặt + Trễ) / (Có mặt + Trễ + Vắng không phép); vắng có phép không tính vào mẫu số */
 const pct=o=>{if(!o)return null;const d=o.P+o.L+o.U;return d?Math.round((o.P+o.L)/d*100):null};
@@ -644,7 +646,7 @@ async function attAI(){
   audit('Dùng trợ lý AI điểm danh ('+dmyS(AT.date)+' '+sesName(AT.s)+')');
   const prop=JSON.parse(JSON.stringify(AT.cur)),lines=[];let nFill=0;
   if(r.fill)L.forEach(e=>{if(r.fill.rooms.indexOf('all')>=0||r.fill.rooms.indexOf(e.room)>=0){const c=prop[e.k];if(!c||!c.s){prop[e.k]={s:r.fill.status,note:'',touched:true};nFill++}}});   // chỉ điền người chưa chọn
-  (r.changes||[]).forEach(c=>{const e=L[+String(c.id).slice(1)-1];if(!e)return;const lv=attLeave(e.x,AT.date);
+  (r.changes||[]).forEach(c=>{const e=L[+String(c.id).slice(1)-1];if(!e)return;const lv=attLeave(e.x,AT.date,AT.s);
    let s=c.status;if(s==='A')s=lv?'E':'U';   // “vắng” không nói rõ: có nghỉ phép đã duyệt → Có phép, ngược lại → Không phép
    const note=s==='P'?'':(c.note||(s==='E'&&lv?'Có đơn xin nghỉ phép':''));prop[e.k]={s,note,touched:true};lines.push({e,s,note})});
   const nm=Object.fromEntries(RAI),rooms=r.fill?(r.fill.rooms.indexOf('all')>=0?'tất cả phòng':r.fill.rooms.map(x=>nm[x]).join(', ')):'';
@@ -1144,7 +1146,7 @@ function zlGuess(r){const t=String(r.text||''),f=' '+nz(t)+' ',base=dateOf(r.at.
  const to=ds.length>1&&ds[1]>d?isoD(ds[1]):'',c=/chiều/i.test(t),s=/sáng/i.test(t),ses=c&&!s?'chiều':s&&!c?'sáng':'',
  rs=((t.match(/lý do\s*:?\s*([^,.;\n]+)/i)||[])[1]||'').trim();
  let room='';if(st&&ROOMS2){const Rm=ROOMS2[dayTab(isoD(d))]||{},h=RAI.find(([id])=>(Rm[id]||[]).some(p=>p.k===skey(st)));if(h)room=h[1]}
- return{st,keep:{n:st?st.n:'',d:st&&ADM?st.d:'',t:st?nobj(st.t):'',room,from:isoD(d),to,reason:(ses?'Nghỉ buổi '+ses:'')+(ses&&rs?': ':'')+rs}}}
+ return{st,sc:ses==='sáng'?'S':ses==='chiều'?'C':'',from:isoD(d),to,keep:{n:st?st.n:'',d:st&&ADM?st.d:'',t:st?nobj(st.t):'',room,from:isoD(d),to,reason:(ses?'Nghỉ buổi '+ses:'')+(ses&&rs?': ':'')+rs}}}
 /* Cho AI biết thời điểm nhận tin để hiểu đúng "hôm nay", "mai" */
 const zlPrefix=r=>{const d=r.at.slice(0,10);return '[Tin nhận lúc '+r.at.slice(11)+' '+WDN[dateOf(d).getDay()]+' '+dmyS(d)+'; hiểu "hôm nay", "mai" theo ngày này] '};
 R.zalo=async()=>{if(!ROLE||ROLE==='hv'){location.hash='#/';return}
@@ -1158,7 +1160,7 @@ R.zalo=async()=>{if(!ROLE||ROLE==='hv'){location.hash='#/';return}
   (strangers.length?`<div class="card" style="border-left:4px solid var(--warn)"><div class="card-header">Người chưa được cấp quyền đã nhắn Bot <span class="badge badge-pill bg-mut">${strangers.length}</span></div><div class="card-body pt-2">${strangers.map((x,i)=>`<div class="d-flex align-items-center flex-wrap py-2 border-bottom" style="gap:8px"><div class="flex-fill"><b>${esc(x.from||'Không rõ tên')}</b> <small class="text-muted">ID ${esc(x.uid)} · ${esc(x.at)}</small></div><button class="btn btn-primary btn-sm" data-za="${i}">Cấp quyền</button></div>`).join('')}<small class="text-muted d-block mt-2">Chỉ cấp quyền cho đúng người bạn nhận ra. Người được cấp quyền có thể gửi tin vào hộp thư này.</small></div></div>`:'')+
   (rows.length?rows.map((r,i)=>{const g=zlGuess(r);return `<div class="card"><div class="card-header"><span>${esc(r.from||'Không rõ')} <small class="text-muted">· ${esc(r.at)}</small></span>${g.st?`<span class="badge badge-pill bg-ok">Khớp học viên: ${esc(g.st.n)}</span>`:''}</div>
    <div class="card-body"><label class="text-muted small" for="zt${i}">Nội dung (có thể sửa, ví dụ thêm họ tên đầy đủ, trước khi phân tích)</label><textarea class="form-control mb-2" rows="3" id="zt${i}">${esc(r.text)}</textarea>
-   <div class="d-flex flex-wrap" style="gap:8px"><button class="btn btn-primary btn-sm" data-zs="${i}"><i class="fas fa-user-md"></i> Nhân viên khoa: phân tích</button><button class="btn btn-soft btn-sm" data-zh="${i}"><i class="fas fa-file-signature"></i> Học viên: tạo đơn nghỉ phép</button><button class="btn btn-soft btn-sm ml-auto" data-zx="${i}">Bỏ qua</button></div><div id="zo${i}" class="mt-3"></div></div></div>`}).join('')
+   <div class="d-flex flex-wrap" style="gap:8px"><button class="btn btn-primary btn-sm" data-zs="${i}"><i class="fas fa-user-md"></i> Nhân viên khoa: phân tích</button>${ADM?`<button class="btn btn-soft btn-sm" data-zh="${i}"><i class="fas fa-calendar-check"></i> Học viên: duyệt ghi lịch nghỉ</button>`:''}<button class="btn btn-soft btn-sm ml-auto" data-zx="${i}">Bỏ qua</button></div><div id="zo${i}" class="mt-3"></div></div></div>`}).join('')
   :'<div class="alert alert-primary">Không có tin nhắn nào đang chờ xử lý. Nhắn hoặc chuyển tiếp tin cho Bot Zalo để tin xuất hiện ở đây.</div>');
  const txt=i=>({...rows[i],text:$('#zt'+i).value});
  $('#zr').onclick=()=>R.zalo();
@@ -1166,10 +1168,7 @@ R.zalo=async()=>{if(!ROLE||ROLE==='hv'){location.hash='#/';return}
   if(!await ask({title:'Cấp quyền gửi tin cho Bot',msg:'Cấp quyền cho '+(x.from||'người này')+' (ID '+x.uid+')?',ok:'Cấp quyền'}))return;b.disabled=true;
   try{await kcall('zaloAllow',{pin:KH_PIN,uid:x.uid});audit('Hộp thư Zalo: cấp quyền cho '+(x.from||x.uid));toast('Đã cấp quyền cho '+(x.from||x.uid));R.zalo()}catch(e){b.disabled=false;toast(e.message,1)}});
  $$('[data-zx]',view).forEach(b=>b.onclick=async()=>{try{await kcall('zaloMark',{pin:KH_PIN,id:rows[+b.dataset.zx].id,status:'bỏ qua'});R.zalo()}catch(e){toast(e.message,1)}});
- $$('[data-zh]',view).forEach(b=>b.onclick=async()=>{const r=txt(+b.dataset.zh),g=zlGuess(r);
-  if(!g.st)toast('Chưa khớp học viên nào trong danh sách; hãy nhập họ tên và ngày sinh trong đơn.',1);
-  try{await kcall('zaloMark',{pin:KH_PIN,id:r.id,status:'đã chuyển tạo đơn'})}catch(e){}
-  audit('Hộp thư Zalo: tạo đơn nghỉ phép từ tin nhắn',g.st?g.st.n:'');R.leave(g.keep)});
+ $$('[data-zh]',view).forEach(b=>b.onclick=()=>zlLeaveModal(txt(+b.dataset.zh)));
  $$('[data-zs]',view).forEach(b=>b.onclick=async()=>{const i=+b.dataset.zs,r=txt(i),o=$('#zo'+i);o.innerHTML='<span class="text-muted">Đang phân tích…</span>';b.disabled=true;
   try{const x=await kcall('webParse',{pin:KH_PIN,text:zlPrefix(r)+r.text});
    o.innerHTML=x.questions.map(q=>`<div class="k-msg a">Cần làm rõ: ${esc(q)}</div>`).join('')+x.errors.map(e=>`<div class="k-msg e">${esc(e)}</div>`).join('')+
@@ -1180,6 +1179,41 @@ R.zalo=async()=>{if(!ROLE||ROLE==='hv'){location.hash='#/';return}
       audit('Hộp thư Zalo: ghi '+y.n+' thao tác điều hành khoa');toast('Đã ghi '+y.n+' thao tác');R.zalo()}catch(e){c.disabled=false;if(kbadPin(e))toast('Mật khẩu không đúng với sheet khoa',1);else toast(e.message,1)}};o.appendChild(c)}
    else if(!x.questions.length&&!x.errors.length)o.innerHTML='<div class="k-msg e">Không tạo được thao tác nào. Hãy sửa nội dung ở ô trên rồi phân tích lại.</div>'}
   catch(e){kbadPin(e);o.innerHTML=`<div class="k-msg e">${esc(e.message)}</div>`}finally{b.disabled=false}})};
+/* ---- Lịch nghỉ của học viên: mỗi mục {d:'dd/mm/yyyy'} (cả ngày) hoặc {d, s:'S'|'C'} (chỉ sáng / chỉ chiều) ---- */
+const LV_RX=/^(\d{1,2}\/\d{1,2}\/\d{4})\s*(?:\(?\s*(sáng|chiều|sang|chieu)\s*\)?)?$/i;
+function lvTxt(l){if(typeof l==='string')return l;const s=l&&l.s;return((l&&l.d)||'')+(s==='S'?' (sáng)':s==='C'?' (chiều)':'')}
+function lvUnits(L){const n=(L||[]).reduce((a,l)=>a+(l&&typeof l==='object'&&l.s?.5:1),0);return String(n).replace('.',',')}
+/* Thêm các ngày nghỉ vào META[k].leaves; trả về số mục thực sự được thêm (bỏ qua mục đã có) */
+function addLeaves(k,days,ses){const e=META[k]=META[k]||{},L=e.leaves=e.leaves||[],ld=l=>typeof l==='string'?l:l.d,ls=l=>typeof l==='string'?'':(l.s||'');let n=0;
+ days.forEach(d=>{if(L.some(l=>ld(l)===d&&(!ls(l)||ls(l)===ses)))return;
+  if(!ses)for(let i=L.length-1;i>=0;i--)if(ld(L[i])===d)L.splice(i,1);   // nghỉ cả ngày thay cho các mục nghỉ lẻ buổi cùng ngày
+  L.push(ses?{d,s:ses}:{d});n++});return n}
+function zlLeaveModal(r){const g=zlGuess(r),L=students.slice().sort((a,b)=>a.n.localeCompare(b.n,'vi'));
+ const m=modal(`<h5>Duyệt nghỉ của học viên</h5><div class="k-msg k-plan" style="max-height:120px;overflow:auto">${esc(r.text)}</div>
+ <label class="mt-2" for="zl-s">Học viên</label><select class="form-control" id="zl-s"><option value="">— Chọn học viên —</option>${L.map(s=>`<option value="${esc(skey(s))}" ${g.st&&skey(g.st)===skey(s)?'selected':''}>${esc(s.n)} · ${esc(s.t||'—')}</option>`).join('')}</select>${g.st?'':'<small class="text-danger">Chưa tự khớp được học viên, hãy chọn trong danh sách.</small>'}
+ <div class="row mt-2"><div class="col-6"><label for="zl-f">Từ ngày</label><input type="date" class="form-control" id="zl-f" value="${esc(g.from)}"></div><div class="col-6"><label for="zl-t">Đến ngày <small class="text-muted">(nếu nhiều ngày)</small></label><input type="date" class="form-control" id="zl-t" value="${esc(g.to)}"></div></div>
+ <label class="mt-2" for="zl-b">Buổi</label><select class="form-control" id="zl-b">${[['','Cả ngày'],['S','Sáng'],['C','Chiều']].map(o=>`<option value="${o[0]}" ${g.sc===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
+ <p class="text-muted small mt-2 mb-0">Chỉ ghi ngày và buổi nghỉ vào lịch của học viên. Lý do nghỉ (thông tin sức khỏe) không được lưu vào lịch.</p>
+ <div class="d-flex justify-content-end mt-3" style="gap:8px"><button class="btn btn-soft" id="zl-x">Hủy</button><button class="btn btn-primary" id="zl-ok">Duyệt và ghi vào lịch nghỉ</button></div>`);
+ $('#zl-x',m).onclick=()=>m.remove();
+ $('#zl-ok',m).onclick=async()=>{const k=$('#zl-s',m).value,ses=$('#zl-b',m).value,days=leaveDays($('#zl-f',m).value,$('#zl-t',m).value),b=$('#zl-ok',m);
+  if(!k)return toast('Hãy chọn học viên.',1);
+  if(!days)return toast('Khoảng ngày không hợp lệ (tối đa 14 ngày; “đến ngày” phải sau “từ ngày”).',1);
+  b.disabled=true;let snap;
+  try{const v=await api({action:'config'});if(v&&!v.error)applyCfg(v);   // lấy dữ liệu mới nhất trước khi ghi, tránh ghi đè đơn xin nghỉ vừa gửi
+   const x=sbyk(k);if(!x)throw new Error('Học viên không còn trong danh sách');
+   snap=JSON.stringify(META[k]||null);const n=addLeaves(k,days,ses),
+   desc=(days.length===1?days[0]:days[0]+' → '+days[days.length-1])+(ses==='S'?' (sáng)':ses==='C'?' (chiều)':'');
+   if(n){const s=await api({action:'saveMeta'},{pin:ADM,meta:META,removed:REMOVED,extra:EXTRA});if(!s||!s.ok)throw new Error((s&&s.error)||'không lưu được lên máy chủ')}
+   try{await kcall('zaloMark',{pin:KH_PIN,id:r.id,status:'đã xử lý',note:(n?'Ghi nghỉ ':'Đã có sẵn: ')+x.n+' '+desc})}catch(e){}
+   audit(n?'Hộp thư Zalo: ghi lịch nghỉ của '+x.n+' – '+desc:'Hộp thư Zalo: lịch nghỉ của '+x.n+' đã có sẵn – '+desc);m.remove();
+   toast(n?'Đã ghi lịch nghỉ của '+x.n+' ('+desc+')':'Các ngày này đã có sẵn trong lịch nghỉ của '+x.n,0,n?async()=>{
+    try{const s0=JSON.parse(snap);if(s0===null)delete META[k];else META[k]=s0;
+     const s=await api({action:'saveMeta'},{pin:ADM,meta:META,removed:REMOVED,extra:EXTRA});if(!s||!s.ok)throw new Error((s&&s.error)||'lỗi');
+     try{await kcall('zaloMark',{pin:KH_PIN,id:r.id,status:'mới'})}catch(e){}
+     audit('Hộp thư Zalo: hoàn tác ghi lịch nghỉ của '+x.n);toast('Đã hoàn tác');R.zalo()}catch(e){toast('Chưa hoàn tác được: '+e.message,1)}}:undefined);
+   R.zalo()}
+  catch(e){if(snap!==undefined){const s0=JSON.parse(snap);if(s0===null)delete META[k];else META[k]=s0}b.disabled=false;toast('Chưa ghi được: '+e.message,1)}}}
 /* ===================== HẾT HỘP THƯ ZALO ===================== */
 
 /* ===== Router (hash) — #/doituong/1, #/thi/1/0 … ===== */
