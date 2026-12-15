@@ -1139,7 +1139,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.
 
 /* ===================== HỘP THƯ ZALO (tin chuyển tiếp qua Bot Zalo → xử lý trên web app) ===================== */
 /* Gợi ý điền sẵn cho đơn nghỉ phép của học viên từ nội dung tin nhắn (người dùng vẫn xem lại và sửa trước khi gửi) */
-function zlGuess(r){const t=String(r.text||''),f=' '+nz(t)+' ',base=dateOf(r.at.slice(0,10)),
+/* Đọc thời điểm nhận tin ở mọi dạng: "2026-12-14 08:10", "14/12/2026 08:10" hoặc chuỗi ngày của Sheets ("Mon Dec 14 2026 08:10:00 ..."); không đọc được thì dùng hôm nay */
+function zlAt(at){const s=String(at||''),T=(h,m)=>pad2(h)+':'+pad2(m);let q=s.match(/(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/);
+ if(q)return{d:new Date(+q[1],+q[2]-1,+q[3]),t:q[4]?T(+q[4],+q[5]):''};
+ q=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);if(q)return{d:new Date(+q[3],+q[2]-1,+q[1]),t:q[4]?T(+q[4],+q[5]):''};
+ const x=new Date(s);if(!isNaN(x))return{d:new Date(x.getFullYear(),x.getMonth(),x.getDate()),t:T(x.getHours(),x.getMinutes())};
+ const n=new Date();return{d:new Date(n.getFullYear(),n.getMonth(),n.getDate()),t:''}}
+const zlShow=at=>{const a=zlAt(at);return dmyS(isoD(a.d))+(a.t?' '+a.t:'')};
+function zlGuess(r){const t=String(r.text||''),f=' '+nz(t)+' ',base=zlAt(r.at).d,
  cands=students.filter(s=>s.n&&f.includes(' '+nz(s.n)+' ')),st=cands.length===1?cands[0]:null,
  ds=[...t.matchAll(/(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/g)].filter(m=>+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31).map(m=>new Date(m[3]?+m[3]:base.getFullYear(),+m[2]-1,+m[1]));
  let d=new Date(base);if(ds.length)d=ds[0];else if(/\bmai\b/i.test(t))d.setDate(d.getDate()+1);
@@ -1148,7 +1155,7 @@ function zlGuess(r){const t=String(r.text||''),f=' '+nz(t)+' ',base=dateOf(r.at.
  let room='';if(st&&ROOMS2){const Rm=ROOMS2[dayTab(isoD(d))]||{},h=RAI.find(([id])=>(Rm[id]||[]).some(p=>p.k===skey(st)));if(h)room=h[1]}
  return{st,sc:ses==='sáng'?'S':ses==='chiều'?'C':'',from:isoD(d),to,keep:{n:st?st.n:'',d:st&&ADM?st.d:'',t:st?nobj(st.t):'',room,from:isoD(d),to,reason:(ses?'Nghỉ buổi '+ses:'')+(ses&&rs?': ':'')+rs}}}
 /* Cho AI biết thời điểm nhận tin để hiểu đúng "hôm nay", "mai" */
-const zlPrefix=r=>{const d=r.at.slice(0,10);return '[Tin nhận lúc '+r.at.slice(11)+' '+WDN[dateOf(d).getDay()]+' '+dmyS(d)+'; hiểu "hôm nay", "mai" theo ngày này] '};
+const zlPrefix=r=>{const a=zlAt(r.at);return '[Tin nhận lúc '+(a.t||'?')+' '+WDN[a.d.getDay()]+' '+dmyS(isoD(a.d))+'; hiểu "hôm nay", "mai" theo ngày này] '};
 R.zalo=async()=>{if(!ROLE||ROLE==='hv'){location.hash='#/';return}
  head('fa-comment-dots','Hộp thư Zalo','Tin nhắn chuyển tiếp qua Bot Zalo, chờ xử lý');buildMenu();
  if(!await kEnsurePin()){view.innerHTML=crumb()+'<div class="alert alert-warning">Cần mật khẩu để xem hộp thư.</div>';return}
@@ -1158,7 +1165,7 @@ R.zalo=async()=>{if(!ROLE||ROLE==='hv'){location.hash='#/';return}
  const rows=D.rows.filter(r=>r.status==='mới'),strangers=D.rows.filter(r=>r.status==='từ chối');
  view.innerHTML=crumb('',`<button class="btn btn-soft" id="zr"><i class="fas fa-sync"></i> Tải lại</button>`)+
   (strangers.length?`<div class="card" style="border-left:4px solid var(--warn)"><div class="card-header">Người chưa được cấp quyền đã nhắn Bot <span class="badge badge-pill bg-mut">${strangers.length}</span></div><div class="card-body pt-2">${strangers.map((x,i)=>`<div class="d-flex align-items-center flex-wrap py-2 border-bottom" style="gap:8px"><div class="flex-fill"><b>${esc(x.from||'Không rõ tên')}</b> <small class="text-muted">ID ${esc(x.uid)} · ${esc(x.at)}</small></div><button class="btn btn-primary btn-sm" data-za="${i}">Cấp quyền</button></div>`).join('')}<small class="text-muted d-block mt-2">Chỉ cấp quyền cho đúng người bạn nhận ra. Người được cấp quyền có thể gửi tin vào hộp thư này.</small></div></div>`:'')+
-  (rows.length?rows.map((r,i)=>{const g=zlGuess(r);return `<div class="card"><div class="card-header"><span>${esc(r.from||'Không rõ')} <small class="text-muted">· ${esc(r.at)}</small></span>${g.st?`<span class="badge badge-pill bg-ok">Khớp học viên: ${esc(g.st.n)}</span>`:''}</div>
+  (rows.length?rows.map((r,i)=>{const g=zlGuess(r);return `<div class="card"><div class="card-header"><span>${esc(r.from||'Không rõ')} <small class="text-muted">· ${esc(zlShow(r.at))}</small></span>${g.st?`<span class="badge badge-pill bg-ok">Khớp học viên: ${esc(g.st.n)}</span>`:''}</div>
    <div class="card-body"><label class="text-muted small" for="zt${i}">Nội dung (có thể sửa, ví dụ thêm họ tên đầy đủ, trước khi phân tích)</label><textarea class="form-control mb-2" rows="3" id="zt${i}">${esc(r.text)}</textarea>
    <div class="d-flex flex-wrap" style="gap:8px"><button class="btn btn-primary btn-sm" data-zs="${i}"><i class="fas fa-user-md"></i> Nhân viên khoa: phân tích</button>${ADM?`<button class="btn btn-soft btn-sm" data-zh="${i}"><i class="fas fa-calendar-check"></i> Học viên: duyệt ghi lịch nghỉ</button>`:''}<button class="btn btn-soft btn-sm ml-auto" data-zx="${i}">Bỏ qua</button></div><div id="zo${i}" class="mt-3"></div></div></div>`}).join('')
   :'<div class="alert alert-primary">Không có tin nhắn nào đang chờ xử lý. Nhắn hoặc chuyển tiếp tin cho Bot Zalo để tin xuất hiện ở đây.</div>');
