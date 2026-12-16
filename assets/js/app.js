@@ -1206,21 +1206,21 @@ function zlLeaveModal(r){const g=zlGuess(r),L=students.slice().sort((a,b)=>a.n.l
  $('#zl-ok',m).onclick=async()=>{const k=$('#zl-s',m).value,ses=$('#zl-b',m).value,days=leaveDays($('#zl-f',m).value,$('#zl-t',m).value),b=$('#zl-ok',m);
   if(!k)return toast('Hãy chọn học viên.',1);
   if(!days)return toast('Khoảng ngày không hợp lệ (tối đa 14 ngày; “đến ngày” phải sau “từ ngày”).',1);
-  b.disabled=true;let snap;
-  try{const v=await api({action:'config'});if(v&&!v.error)applyCfg(v);   // lấy dữ liệu mới nhất trước khi ghi, tránh ghi đè đơn xin nghỉ vừa gửi
-   const x=sbyk(k);if(!x)throw new Error('Học viên không còn trong danh sách');
-   snap=JSON.stringify(META[k]||null);const n=addLeaves(k,days,ses),
-   desc=(days.length===1?days[0]:days[0]+' → '+days[days.length-1])+(ses==='S'?' (sáng)':ses==='C'?' (chiều)':'');
-   if(n){const s=await api({action:'saveMeta'},{pin:ADM,meta:META,removed:REMOVED,extra:EXTRA});if(!s||!s.ok)throw new Error((s&&s.error)||'không lưu được lên máy chủ')}
+  b.disabled=true;let step='ghi lịch nghỉ lên máy chủ đào tạo';
+  try{const x=sbyk(k);if(!x)throw new Error('Học viên không còn trong danh sách');
+   const res=await api({action:'addLeaves'},{pin:ADM,key:k,days,ses});   // máy chủ tự thêm đúng các mục cần thiết, không gửi lại toàn bộ dữ liệu
+   if(!res||res.error)throw new Error(!res?'máy chủ không phản hồi':res.error==='action'?'Apps Script đào tạo (Code.gs) chưa được cập nhật (thiếu action addLeaves). Hãy dán Code.gs mới và Deploy phiên bản mới.':res.error==='pin'?'phiên đăng nhập đã hết hạn':res.error==='busy'?'máy chủ đang bận, hãy thử lại sau ít phút':res.error);
+   (META[k]=META[k]||{}).leaves=res.leaves;
+   const n=res.n,desc=(days.length===1?days[0]:days[0]+' → '+days[days.length-1])+(ses==='S'?' (sáng)':ses==='C'?' (chiều)':'');
+   step='cập nhật hộp thư';
    try{await kcall('zaloMark',{pin:KH_PIN,id:r.id,status:'đã xử lý',note:(n?'Ghi nghỉ ':'Đã có sẵn: ')+x.n+' '+desc})}catch(e){}
    audit(n?'Hộp thư Zalo: ghi lịch nghỉ của '+x.n+' – '+desc:'Hộp thư Zalo: lịch nghỉ của '+x.n+' đã có sẵn – '+desc);m.remove();
    toast(n?'Đã ghi lịch nghỉ của '+x.n+' ('+desc+')':'Các ngày này đã có sẵn trong lịch nghỉ của '+x.n,0,n?async()=>{
-    try{const s0=JSON.parse(snap);if(s0===null)delete META[k];else META[k]=s0;
-     const s=await api({action:'saveMeta'},{pin:ADM,meta:META,removed:REMOVED,extra:EXTRA});if(!s||!s.ok)throw new Error((s&&s.error)||'lỗi');
-     try{await kcall('zaloMark',{pin:KH_PIN,id:r.id,status:'mới'})}catch(e){}
+    try{const u=await api({action:'delLeaves'},{pin:ADM,key:k,items:res.added,restore:res.removed});if(!u||!u.ok)throw new Error((u&&u.error)||'lỗi');
+     (META[k]=META[k]||{}).leaves=u.leaves;try{await kcall('zaloMark',{pin:KH_PIN,id:r.id,status:'mới'})}catch(e){}
      audit('Hộp thư Zalo: hoàn tác ghi lịch nghỉ của '+x.n);toast('Đã hoàn tác');R.zalo()}catch(e){toast('Chưa hoàn tác được: '+e.message,1)}}:undefined);
    R.zalo()}
-  catch(e){if(snap!==undefined){const s0=JSON.parse(snap);if(s0===null)delete META[k];else META[k]=s0}b.disabled=false;toast('Chưa ghi được: '+e.message,1)}}}
+  catch(e){b.disabled=false;toast('Chưa ghi được ('+step+'): '+(/Failed to fetch/i.test(e.message)?'không kết nối được máy chủ đào tạo. Hãy kiểm tra Code.gs đã Deploy phiên bản mới; xem lỗi chi tiết ở Apps Script › Executions':e.message),1)}}}
 /* ===================== HẾT HỘP THƯ ZALO ===================== */
 
 /* ===== Router (hash) — #/doituong/1, #/thi/1/0 … ===== */
