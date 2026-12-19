@@ -728,3 +728,68 @@ html[data-theme=dark] .k-pill.ghost{background:#1d2939;border-color:#344054;colo
 .btn:focus-visible,.sb-scroll a:focus-visible,.chp:focus-visible,.ab:focus-visible,.att-rh:focus-visible,.hc-lg:focus-visible{
   outline:0;box-shadow:var(--focus-ring);
 }
+
+/* ===== Bản vá Dark Mode toàn diện & Chống zoom tự động trên điện thoại ===== */
+html[data-theme=dark] .table,
+html[data-theme=dark] .table td,
+html[data-theme=dark] .table th{color:var(--tx);border-color:var(--bd)}
+html[data-theme=dark] .table-hover tbody tr:hover{color:var(--hd);background:var(--hov)}
+html[data-theme=dark] .k-cb,
+html[data-theme=dark] .k-cb td,
+html[data-theme=dark] .k-cb th,
+html[data-theme=dark] .k-cb small,
+html[data-theme=dark] .k-cth,
+html[data-theme=dark] .k-cth span,
+html[data-theme=dark] .k-cth i,
+html[data-theme=dark] .k-ctt h4,
+html[data-theme=dark] .k-bar span,
+html[data-theme=dark] label,
+html[data-theme=dark] legend,
+html[data-theme=dark] summary,
+html[data-theme=dark] details{color:var(--hd)}
+html[data-theme=dark] .k-cts,
+html[data-theme=dark] .k-cb small.text-muted{color:var(--mut)!important}
+html[data-theme=dark] .k-bar{background:#2c3749}
+html[data-theme=dark] .k-bar i{background:linear-gradient(90deg,var(--brand-400),var(--brand-500))}
+html[data-theme=dark] .k-bar span{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+html[data-theme=dark] .k-cth:hover{background:var(--hov);color:var(--hd)}
+html[data-theme=dark] .text-dark,
+html[data-theme=dark] .text-body{color:var(--hd)!important}
+html[data-theme=dark] .text-danger{color:#f97066!important}
+html[data-theme=dark] .text-success{color:#32d583!important}
+html[data-theme=dark] .text-warning{color:#fdb022!important}
+html[data-theme=dark] .text-info{color:#36bffa!important}
+html[data-theme=dark] .bg-light,
+html[data-theme=dark] .bg-white{background-color:var(--card)!important;color:var(--tx)!important}
+html[data-theme=dark] .list-group-item,
+html[data-theme=dark] .modal-content,
+html[data-theme=dark] .dropdown-menu{background:var(--card);color:var(--tx);border-color:var(--bd)}
+html[data-theme=dark] .dropdown-item{color:var(--tx)}
+html[data-theme=dark] .dropdown-item:hover{background:var(--hov);color:var(--hd)}
+html[data-theme=dark] .badge-light{background:#242f45;color:var(--tx)}
+html[data-theme=dark] .close{color:var(--hd);text-shadow:none}
+html[data-theme=dark] .alert-primary{background:rgba(70,95,255,.14);border-color:rgba(117,146,255,.3);color:#c2d6ff}
+html[data-theme=dark] hr{border-top-color:var(--bd)}
+html[data-theme=dark] .custom-select,
+html[data-theme=dark] select.form-control option{background:var(--card);color:var(--hd)}
+html[data-theme=dark] .card-footer{background:transparent;border-top-color:var(--bd);color:var(--mut)}
+html[data-theme=dark] .table thead th{background:var(--th);color:var(--mut);border-color:var(--bd)}
+html[data-theme=dark] .k-pill .text-danger{color:#fda29b!important}
+
+/* Ngăn iOS Safari / Android Chrome tự phóng to khi chạm ô nhập liệu */
+@media(max-width:991px){
+  input[type="text"],
+  input[type="password"],
+  input[type="search"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="number"],
+  input[type="date"],
+  select,
+  textarea,
+  .form-control,
+  .hd-search input,
+  .app-header .hd-search input,
+  #loginPin,
+  #tla-nhap textarea{font-size:16px!important}
+}
