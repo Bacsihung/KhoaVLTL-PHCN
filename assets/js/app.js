@@ -85,11 +85,23 @@ $('#btnBell').onclick=()=>openBell();
 /* ===== Tìm kiếm tức thời + phím tắt "/" ===== */
 const q=$('#q'),qr=$('#qres');
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();q.focus()}if(e.key==='Escape'){qr.hidden=true;q.blur()}});
-q.addEventListener('input',()=>{const k=nz(q.value);if(k.length<2){qr.hidden=true;return}
- const r=[];menuFlat().filter(m=>nz(m[1]).includes(k)).forEach(m=>r.push([m[0],m[1],'Trang']));
- ROLE==='hv'&&TECH.forEach((L,i)=>L.forEach(t=>{if(r.length<10&&nz(t[0]).includes(k))r.push(['#/kythuat/'+i+'?q='+encodeURIComponent(q.value),t[0].replace(/^\d+\.\s*/,''),SUBJ[i]])}));
- qr.innerHTML=r.slice(0,10).map(x=>`<a href="${x[0]}"><b>${esc(x[1])}</b><small>${esc(x[2])}</small></a>`).join('')||'<a>Không có kết quả</a>';qr.hidden=false});
-qr.addEventListener('click',()=>{qr.hidden=true;q.value=''});
+q.addEventListener('input',()=>{const raw=(q.value||'').trim(),k=nz(raw);
+ if((ROLE==='admin'||ROLE==='staff')&&/^#\/khoa(?:$|\/tong-quan|\/vang|\/tre|\/chitieu|\/phong)/.test(location.hash||'#/khoa'))ksearch(raw);
+ if(k.length<2){qr.hidden=true;return}
+ const r=[];menuFlat().filter(m=>nz(m[1]).includes(k)).forEach(m=>r.push({href:m[0],t:m[1],s:'Trang'}));
+ if(ROLE==='hv'){
+  TECH.forEach((L,i)=>L.forEach(t=>{if(r.length<12&&nz(t[0]).includes(k))r.push({href:'#/kythuat/'+i+'?q='+encodeURIComponent(raw),t:t[0].replace(/^\d+\.\s*/,''),s:SUBJ[i]})}));
+ }else if(typeof KH!=='undefined'&&KH.d){
+  (KH.d.people||[]).forEach(p=>{if(r.length<14&&nz([p.title,p.name,p.code,p.home,p.room,p.status].join(' ')).includes(k))r.push({href:'#/khoa',t:(p.title?p.title+' ':'')+p.name,s:'Nhân sự · '+(p.room||p.home||'').replace('Phòng ','P.')+(p.status?' · '+p.status:''),code:p.code})});
+  (KH.d.machines||[]).forEach(m=>{if(r.length<18&&nz([m.name,m.id,m.room,m.sub,m.status].join(' ')).includes(k))r.push({href:'#/khoa/phong',t:m.name+(m.qty>1?' (×'+m.qty+')':''),s:'Máy móc · '+(m.room||'').replace('Phòng ','P.')+(m.sub?' ('+m.sub+')':'')+(m.status?' · '+m.status:''),mach:m.name})});
+ }
+ qr.innerHTML=r.slice(0,14).map(x=>`<a href="${x.href}"${x.code?` data-qcode="${esc(x.code)}"`:''}${x.mach?` data-qmach="${esc(x.mach)}"`:''}><b>${esc(x.t)}</b><small>${esc(x.s)}</small></a>`).join('')||'<a>Không có kết quả</a>';qr.hidden=false});
+qr.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a){qr.hidden=true;return}
+ const code=a.dataset.qcode,mach=a.dataset.qmach;qr.hidden=true;q.blur();
+ if(code&&typeof kshowPerson==='function'&&KH.base&&KH.d){e.preventDefault();kshowPerson(code);return}
+ if(mach){q.value=mach;setTimeout(()=>ksearch(mach),180);return}
+ q.value='';if(typeof ksearch==='function')ksearch('')});
+q.addEventListener('search',()=>{if(!q.value&&typeof ksearch==='function')ksearch('')});
 
 /* ===== Drive / PDF ===== */
 const inSubj=(f,si)=>f.path.some(x=>{const n=' '+nz(x)+' ';return n.includes(' '+['bac si','cu nhan','y si','khac'][si]+' ')||(si===1&&(n.includes(' ky thuat vien ')||n.includes(' ktv ')))});
@@ -912,12 +924,14 @@ function loginPick(r){LG_ROLE=r;$$('.login-role').forEach(b=>{b.classList.toggle
  if(!f.hidden){$('#loginLbl').textContent='Mật khẩu '+ROLE_NAME[r];$('#loginPin').value='';$('#loginPin').type='password';setTimeout(()=>$('#loginPin').focus(),0)}}
 function enterApp(role,tok,pin){ROLE=role;ADM=role==='admin'?tok:'';STF=role==='staff'?tok:'';KH_PIN=pin||'';
  try{['vltl_adm','vltl_stf','vltl_role'].forEach(k=>sessionStorage.removeItem(k));if(role==='admin')sessionStorage.setItem('vltl_adm',tok);if(role==='staff')sessionStorage.setItem('vltl_stf',tok);if(role==='hv')sessionStorage.setItem('vltl_role','hv')}catch(e){}
- hideLogin();buildMenu();audit('Đăng nhập: '+ROLE_NAME[role],ROLE_NAME[role]);bellUpdate();startApp();
+ if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+ hideLogin();window.scrollTo(0,0);if(q)q.placeholder=(role==='hv'?'Tìm trang, kỹ thuật…  (phím /)':'Tìm trang, người, máy…  (phím /)');
+ buildMenu();audit('Đăng nhập: '+ROLE_NAME[role],ROLE_NAME[role]);bellUpdate();startApp();
  const to=role==='hv'?'#/':'#/khoa';if(location.hash===to||(to==='#/'&&!location.hash))route();else location.hash=to}
 function initLogin(){const L=$('#login');if(!L)return;
  $$('.login-role').forEach(b=>b.onclick=()=>{const r=b.dataset.role;if(r==='hv')enterApp('hv','');else loginPick(r)});
  $('#loginEye').onclick=()=>{const i=$('#loginPin');i.type=i.type==='password'?'text':'password'};
- $('#loginForm').onsubmit=async e=>{e.preventDefault();const p=$('#loginPin').value,btn=$('#loginGo'),er=$('#loginErr');if(!p)return;btn.disabled=true;er.textContent='';
+ $('#loginForm').onsubmit=async e=>{e.preventDefault();const p=$('#loginPin').value,btn=$('#loginGo'),er=$('#loginErr');if(!p)return;$('#loginPin').blur();btn.disabled=true;er.textContent='';
   try{if(!OK)throw new Error('chưa cấu hình kết nối máy chủ');const r=await api({action:'authRole'},{pin:p});
    if(r&&r.ok&&r.role===LG_ROLE)enterApp(r.role,r.tok||p,p);
    else if(r&&r.ok)er.textContent='Mật khẩu này thuộc vai trò '+ROLE_NAME[r.role]+'. Hãy chọn đúng vai trò ở trên.';
@@ -1030,9 +1044,9 @@ function krender(){const D=KH.d,c=kcounts(D);
  ksearch();ksync()}
 function ksync(){const d=$('#k-d');if(d)d.value=KH.view.iso;const bs=$('#k-bs'),bc=$('#k-bc');if(bs){bs.className='btn '+(KH.view.s==='Sáng'?'btn-primary':'btn-soft');bc.className='btn '+(KH.view.s==='Chiều'?'btn-primary':'btn-soft')}
  const ab=$('#k-ab');if(ab)ab.classList.toggle('active',KH.ai)}
-function ksearch(){const inp=$('#k-q');if(!inp)return;const q=(inp.value||'').trim().toLowerCase();let first=null;
- $$('.k-pill,.k-m1',view).forEach(e=>{const h=q&&(e.dataset.q||'').includes(q);e.classList.toggle('hit',!!h);if(h&&!first)first=e});
- $$('.k-room',view).forEach(r=>r.classList.toggle('hit',!!r.querySelector('.hit')));if(first&&q.length>1)first.scrollIntoView({block:'center',behavior:'smooth'})}
+function ksearch(val){const inp=$('#q'),raw=typeof val==='string'?val:(inp?inp.value:''),kw=nz((raw||'').trim());let first=null;
+ $$('.k-pill,.k-m1',view).forEach(e=>{const h=kw&&nz(e.dataset.q||'').includes(kw);e.classList.toggle('hit',!!h);if(h&&!first)first=e});
+ $$('.k-room',view).forEach(r=>r.classList.toggle('hit',!!r.querySelector('.hit')));if(first&&kw.length>1)first.scrollIntoView({block:'center',behavior:'smooth'})}
 const KSEC={'tong-quan':'k-top',vang:'k-sec-absent',tre:'k-sec-late',chitieu:'k-sec-chitieu',phong:'k-sec-phong'};
 function kscroll(sec){const id=KSEC[sec||'tong-quan'];if(sec==='chitieu'&&!KH.ct){KH.ct=true;krenderTarget()}const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
 function khoaHTML(){return `<div id="k-top" class="k-anchor"></div>
@@ -1040,8 +1054,7 @@ function khoaHTML(){return `<div id="k-top" class="k-anchor"></div>
   <input type="date" class="form-control" style="width:auto" id="k-d" aria-label="Chọn ngày">
   <div class="btn-group" role="group" aria-label="Chọn buổi"><button type="button" class="btn btn-soft" id="k-bs">Sáng</button><button type="button" class="btn btn-soft" id="k-bc">Chiều</button></div>
   <button type="button" class="btn btn-soft" id="k-today">Hôm nay</button>
-  <div class="hd-search ml-auto" style="max-width:260px;flex:1 1 180px"><i class="fas fa-search" aria-hidden="true"></i><input id="k-q" type="search" placeholder="Tìm người / máy…" aria-label="Tìm người hoặc máy" autocomplete="off"></div>
-  <button type="button" class="btn btn-soft" id="k-rf" aria-label="Tải lại dữ liệu khoa" title="Tải lại"><i class="fas fa-sync"></i></button></div></div>
+  <button type="button" class="btn btn-soft ml-auto" id="k-rf" aria-label="Tải lại dữ liệu khoa" title="Tải lại"><i class="fas fa-sync"></i></button></div></div>
  <div class="row" id="k-kpi">${[1,2,3,4,5,6].map(()=>'<div class="col-6 col-lg-4"><div class="sk" style="height:92px;margin-bottom:24px"></div></div>').join('')}</div>
  <div class="card" id="k-cmdbar" hidden><div class="card-header"><span><i class="fas fa-robot"></i> Trợ lý AI – nhập lệnh tiếng Việt</span></div><div class="card-body">
   <textarea id="k-cmd" rows="3" class="form-control" placeholder="VD: Quyến nghỉ phép chiều mai · Thêm 2 máy siêu âm ở phòng 6.214" aria-label="Lệnh trợ lý AI"></textarea>
@@ -1062,7 +1075,6 @@ function kbind(){
  $('#k-d').onchange=e=>{if(e.target.value){KH.view.iso=e.target.value;kbuild()}};
  $('#k-bs').onclick=()=>{KH.view.s='Sáng';kbuild()};$('#k-bc').onclick=()=>{KH.view.s='Chiều';kbuild()};
  $('#k-today').onclick=()=>{KH.view.iso=kToday();KH.view.s=kSes();kbuild()};$('#k-rf').onclick=()=>kload(true).then(ok=>ok&&toast('Đã tải lại dữ liệu khoa'));
- $('#k-q').oninput=ksearch;
  $$('.k-chip',view).forEach(c=>c.onclick=()=>{$('#k-cmd').value=c.dataset.cmd||c.textContent;$('#k-cmd').focus()});
  const ab=$('#k-ab');if(ab)ab.onclick=async()=>{if(KH.ai){KH.ai=false;$('#k-cmdbar').hidden=true;ksync();return}if(!await kEnsurePin())return;KH.ai=true;$('#k-cmdbar').hidden=false;ksync();$('#k-cmd').focus()};
  $('#k-parse').onclick=async()=>{const t=$('#k-cmd').value.trim(),res=$('#k-res'),pb=$('#k-parse');res.innerHTML='';KH.pending=null;if(!t)return;pb.disabled=true;pb.textContent='Đang xử lý…';kkbox('a','Đang phân tích lệnh…');
@@ -1074,7 +1086,7 @@ function kbind(){
   catch(e){res.innerHTML='';if(kbadPin(e))kkbox('e','Mật khẩu không đúng với sheet khoa. Bấm Phân tích lần nữa để nhập lại.');else kkbox('e',e.message)}
   finally{pb.disabled=false;pb.textContent='Phân tích'}};
  $('#k-undo').onclick=async()=>{$('#k-res').innerHTML='';try{const r=await kcall('webUndo',{pin:KH_PIN});kkbox('o','Đã hoàn tác '+r.n+' dòng vừa ghi (điều động / vào trễ - ra sớm).');audit('Điều hành khoa: hoàn tác lần ghi gần nhất');kload(true);toast('Đã hoàn tác')}catch(e){if(kbadPin(e))kkbox('e','Mật khẩu không đúng với sheet khoa.');else kkbox('e',e.message)}};
- view.addEventListener('click',e=>{const h=e.target.closest('[data-kct]');if(h){const focused=document.activeElement===h;KH.ct=!KH.ct;krenderTarget();if(focused)$('#k-ct [data-kct]')?.focus({preventScroll:true})}});
+ if(!view._kctBound){view._kctBound=1;view.addEventListener('click',e=>{const h=e.target.closest('[data-kct]');if(h){const focused=document.activeElement===h;KH.ct=!KH.ct;krenderTarget();if(focused)$('#k-ct [data-kct]')?.focus({preventScroll:true})}});}
  ksync()}
 R.khoa=async sec=>{
  if(!$('#k-kpi')){head('fa-clinic-medical','Điều hành khoa','Phân công nhân sự · máy móc · chỉ tiêu khoa VLTL – PHCN','<button type="button" class="btn btn-primary no-print" id="k-ab"><i class="fas fa-robot"></i> Trợ lý AI</button>');buildMenu();
