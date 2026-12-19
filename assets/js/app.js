@@ -970,8 +970,9 @@ function kcompute(B,iso,session){const wd=KWD[new Date(iso+'T00:00:00Z').getUTCD
   if(hit){o.reason=hit.note;if(hit.type==='Luân chuyển'&&hit.roomTo){o.room=hit.roomTo;o.status='Luân chuyển'}else if(hit.type){o.room=null;o.status=hit.type}}return o});
  return{iso,session,rooms:B.rooms,statuses:B.statuses,people,machines:B.machines,bed,late:klateInfo(B,iso),target:B.target,updated:B.updated}}
 async function kload(force){const st=$('#k-st');if(st)st.textContent='Đang tải…';
- try{KH.base=await kcall('getBaseData',{force:!!force});kbuild();return true}
- catch(e){if(st)st.textContent='Lỗi tải dữ liệu: '+e.message;toast('Lỗi tải dữ liệu khoa: '+e.message,1);return false}}
+ if(!KH_PIN&&!await kEnsurePin()){if(st)st.textContent='Cần nhập mật khẩu để xem dữ liệu khoa.';return false}
+ try{KH.base=await kcall('getBaseData',{force:!!force,pin:KH_PIN});kbuild();return true}
+ catch(e){kbadPin(e);if(st)st.textContent='Lỗi tải dữ liệu: '+e.message;toast('Lỗi tải dữ liệu khoa: '+e.message,1);return false}}
 function kbuild(){if(!KH.base)return;KH.d=kcompute(KH.base,KH.view.iso,KH.view.s);if($('#k-kpi'))krender();const st=$('#k-st');if(st)st.textContent='Cập nhật lúc '+KH.base.updated+' · tự làm mới mỗi 5 phút'}
 function kleaveUsed(B,code,year){const hol=new Set(B.holidays||[]),mv=B.moves.filter(m=>m.code===code),today=kToday();let total=0,past=0;
  for(let t=Date.UTC(year,0,1),end=Date.UTC(year,11,31);t<=end;t+=864e5){const d=new Date(t),wd=d.getUTCDay();if(wd===0||wd===6)continue;const iso=d.toISOString().slice(0,10);if(hol.has(iso))continue;
