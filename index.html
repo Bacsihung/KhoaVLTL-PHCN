@@ -83,12 +83,12 @@ try{if(!sessionStorage.getItem('vltl_adm')&&!sessionStorage.getItem('vltl_stf')&
 /* Báo lỗi tải script / lỗi JS ngay trên trang để dễ chẩn đoán */
 addEventListener('error',function(e){var t=e.target&&e.target.src,m=t?('Không tải được: '+t):(e.message+' ('+(e.filename||'').split('/').pop()+':'+e.lineno+')');
  var b=document.getElementById('errbar')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbar'}));
- b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:999;background:#f04438;color:#fff;padding:10px 16px;font:13px "Outfit","Be Vietnam Pro",system-ui,sans-serif;box-shadow:0 -4px 12px rgba(16,24,40,.12)';b.innerHTML+='<div>⚠ '+m.replace(/</g,'&lt;')+'</div>'},true);
+ b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:999;background:#f04438;color:#fff;padding:10px 16px;font:13px "Outfit","Be Vietnam Pro",system-ui,sans-serif;box-shadow:0 -4px 12px rgba(16,24,40,.12)';var d=document.createElement('div');d.textContent='⚠ '+m;b.appendChild(d)},true);
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/perfect-scrollbar/1.5.5/perfect-scrollbar.min.js"></script>
 <script src="assets/js/data.js?v=7"></script>
-<script src="assets/js/app.js?v=14"></script>
+<script src="assets/js/app.js?v=15"></script>
 <script src="assets/js/trolyao-widget.js?v=2"></script>
 </body>
 </html>
