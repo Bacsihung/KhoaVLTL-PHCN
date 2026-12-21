@@ -19,7 +19,7 @@ const ICON={home:'fa-home',rules:'fa-book',rooms:'fa-th-large',user:'fa-user-md'
 async function api(p,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
  try{const u=API+'?'+new URLSearchParams({token:TOKEN,origin:location.origin,_t:Date.now(),...p});
   const r=await fetch(u,{cache:'no-store',signal:c.signal,...(body?{method:'POST',body:JSON.stringify(body)}:{})});const jj=await r.json();if(jj&&jj.error==='pin'&&(ADM||STF)&&p.action!=='auth'&&p.action!=='authRole')sessionExpired();return jj}finally{clearTimeout(t)}}
-function sessionExpired(){ADM='';STF='';KH_PIN='';ROLE='';try{['vltl_adm','vltl_stf','vltl_role'].forEach(k=>sessionStorage.removeItem(k))}catch(e){}toast('Phiên đăng nhập đã hết hạn hoặc mật khẩu đã đổi. Vui lòng đăng nhập lại.',1);buildMenu();showLogin()}
+function sessionExpired(){ADM='';STF='';KH_PIN='';ROLE='';try{['vltl_adm','vltl_stf','vltl_role','vltl_kh_base'].forEach(k=>sessionStorage.removeItem(k))}catch(e){}toast('Phiên đăng nhập đã hết hạn hoặc mật khẩu đã đổi. Vui lòng đăng nhập lại.',1);buildMenu();showLogin()}
 async function pull(fresh){if(!OK)return;
  const fast=fresh?Promise.resolve(false):loadStudentsFast();   // tải Excel học viên song song với config/tree (dùng ID file đã nhớ)
  const [c,t]=await Promise.allSettled([api({action:'config'}),api(fresh?{action:'tree',fresh:1}:{action:'tree'})]);
@@ -923,7 +923,7 @@ function loginPick(r){LG_ROLE=r;$$('.login-role').forEach(b=>{b.classList.toggle
  const f=$('#loginForm');if(!f)return;f.hidden=!(r==='admin'||r==='staff');$('#loginErr').textContent='';
  if(!f.hidden){$('#loginLbl').textContent='Mật khẩu '+ROLE_NAME[r];$('#loginPin').value='';$('#loginPin').type='password';setTimeout(()=>$('#loginPin').focus(),0)}}
 function enterApp(role,tok,pin){ROLE=role;ADM=role==='admin'?tok:'';STF=role==='staff'?tok:'';KH_PIN=pin||'';
- try{['vltl_adm','vltl_stf','vltl_role'].forEach(k=>sessionStorage.removeItem(k));if(role==='admin')sessionStorage.setItem('vltl_adm',tok);if(role==='staff')sessionStorage.setItem('vltl_stf',tok);if(role==='hv')sessionStorage.setItem('vltl_role','hv')}catch(e){}
+ try{['vltl_adm','vltl_stf','vltl_role','vltl_kh_base'].forEach(k=>sessionStorage.removeItem(k));if(role==='admin')sessionStorage.setItem('vltl_adm',tok);if(role==='staff')sessionStorage.setItem('vltl_stf',tok);if(role==='hv')sessionStorage.setItem('vltl_role','hv')}catch(e){}
  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
  hideLogin();window.scrollTo(0,0);if(q)q.placeholder=(role==='hv'?'Tìm trang, kỹ thuật…  (phím /)':'Tìm trang, người, máy…  (phím /)');
  buildMenu();audit('Đăng nhập: '+ROLE_NAME[role],ROLE_NAME[role]);bellUpdate();startApp();
@@ -940,7 +940,7 @@ function initLogin(){const L=$('#login');if(!L)return;
    else er.textContent='Sai mật khẩu.'}
   catch(x){er.textContent='Không kết nối được máy chủ: '+(x.message||x)}finally{btn.disabled=false}}}
 async function doLogout(){if(!await ask({title:'Đăng xuất',msg:'Bạn muốn đăng xuất khỏi tài khoản '+(ROLE_NAME[ROLE]||'')+'?',ok:'Đăng xuất'}))return;
- audit('Đăng xuất',ROLE_NAME[ROLE]);ADM='';STF='';KH_PIN='';ROLE='';try{['vltl_adm','vltl_stf','vltl_role'].forEach(k=>sessionStorage.removeItem(k))}catch(e){}
+ audit('Đăng xuất',ROLE_NAME[ROLE]);ADM='';STF='';KH_PIN='';ROLE='';try{['vltl_adm','vltl_stf','vltl_role','vltl_kh_base'].forEach(k=>sessionStorage.removeItem(k))}catch(e){}
  clearInterval(RTP);document.body.classList.remove('open');location.hash='';buildMenu();showLogin()}
 $('#btnLogout')&&($('#btnLogout').onclick=doLogout);
 /* ===================== HẾT ĐĂNG NHẬP ===================== */
@@ -954,12 +954,14 @@ const kdmy=i=>String(i||'').split('-').reverse().join('/'),knf=n=>Math.round(Num
 const kfd=n=>String(n).replace('.',','),kSes=()=>new Date().getHours()<12?'Sáng':'Chiều';
 const KH={base:null,d:null,view:{iso:kToday(),s:kSes()},ai:false,pending:null,ct:false,lateYear:0};
 const kWeekday=iso=>['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'][new Date(iso+'T00:00:00Z').getUTCDay()];
-async function kcall(action,payload){if(!KAPI)throw new Error('Chưa cấu hình KHOA_API trong data.js');
- const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
+async function kcall(action,payload,_retry){if(!KAPI)throw new Error('Chưa cấu hình KHOA_API trong data.js');
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
  try{const res=await fetch(KAPI,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...(payload||{})}),redirect:'follow',signal:c.signal}),text=await res.text();let json;
   try{json=JSON.parse(text)}catch(e){throw new Error('Phản hồi không phải JSON. Kiểm tra Deploy Apps Script của sheet khoa (Who has access = Anyone).')}
   if(!json.ok)throw new Error(json.error||'Lỗi máy chủ');return json.data}
- catch(e){throw e&&e.name==='AbortError'?new Error('Hết thời gian chờ máy chủ khoa'):e}finally{clearTimeout(t)}}
+ catch(e){const isTimeout=e&&e.name==='AbortError';
+  if(isTimeout&&!_retry&&action==='getBaseData'){return kcall(action,payload,1)}
+  throw isTimeout?new Error('Hết thời gian chờ máy chủ khoa (45 giây). Vui lòng bấm Tải lại.'):e}finally{clearTimeout(t)}}
 const kqOf=iso=>'Q'+Math.ceil(+iso.slice(5,7)/3)+'/'+iso.slice(0,4);
 function klateInfo(B,iso){if(!B.hasLate)return null;const lim=B.lateLimit||3,cnt={},out=[];
  B.late.map((x,i)=>({x,i})).sort((a,b)=>a.x.iso<b.x.iso?-1:a.x.iso>b.x.iso?1:a.i-b.i).forEach(o=>{const x=o.x,k=x.code+'|'+kqOf(x.iso);cnt[k]=(cnt[k]||0)+1;
@@ -969,10 +971,18 @@ function kcompute(B,iso,session){const wd=KWD[new Date(iso+'T00:00:00Z').getUTCD
   const o={code:p.code,name:p.name,title:KTT[p.title]||'',titleFull:p.title||'',home:p.room,room:p.room,status:'Có mặt',reason:'',note:p.note,phone:p.phone||'',tg:!!tgCode&&p.code===tgCode};
   if(hit){o.reason=hit.note;if(hit.type==='Luân chuyển'&&hit.roomTo){o.room=hit.roomTo;o.status='Luân chuyển'}else if(hit.type){o.room=null;o.status=hit.type}}return o});
  return{iso,session,rooms:B.rooms,statuses:B.statuses,people,machines:B.machines,bed,late:klateInfo(B,iso),target:B.target,updated:B.updated}}
-async function kload(force){const st=$('#k-st');if(st)st.textContent='Đang tải…';
+let KH_REQ=null;
+function kCacheRead(){try{const raw=sessionStorage.getItem('vltl_kh_base');if(!raw)return null;const o=JSON.parse(raw);if(o&&o.d&&Date.now()-(o.ts||0)<900000)return o.d}catch(e){}return null}
+function kCacheSave(d){try{sessionStorage.setItem('vltl_kh_base',JSON.stringify({ts:Date.now(),d}))}catch(e){}}
+async function kload(force){const st=$('#k-st');
+ if(!KH.base&&!force){const cached=kCacheRead();if(cached){KH.base=cached;kbuild()}}
+ if(KH_REQ)return KH_REQ;
+ if(st)st.textContent=KH.base?'Đang cập nhật dữ liệu mới…':'Đang tải…';
  if(!KH_PIN&&!await kEnsurePin()){if(st)st.textContent='Cần nhập mật khẩu để xem dữ liệu khoa.';return false}
- try{KH.base=await kcall('getBaseData',{force:!!force,pin:KH_PIN});kbuild();return true}
- catch(e){kbadPin(e);if(st)st.textContent='Lỗi tải dữ liệu: '+e.message;toast('Lỗi tải dữ liệu khoa: '+e.message,1);return false}}
+ KH_REQ=(async()=>{try{const d=await kcall('getBaseData',{force:!!force,pin:KH_PIN});KH.base=d;kCacheSave(d);kbuild();return true}
+  catch(e){kbadPin(e);if(st)st.textContent='Lỗi tải dữ liệu: '+e.message;if(!KH.base)toast('Lỗi tải dữ liệu khoa: '+e.message,1);return false}
+  finally{KH_REQ=null}})();
+ return KH_REQ}
 function kbuild(){if(!KH.base)return;KH.d=kcompute(KH.base,KH.view.iso,KH.view.s);if($('#k-kpi'))krender();const st=$('#k-st');if(st)st.textContent='Cập nhật lúc '+KH.base.updated+' · tự làm mới mỗi 5 phút'}
 function kleaveUsed(B,code,year){const hol=new Set(B.holidays||[]),mv=B.moves.filter(m=>m.code===code),today=kToday();let total=0,past=0;
  for(let t=Date.UTC(year,0,1),end=Date.UTC(year,11,31);t<=end;t+=864e5){const d=new Date(t),wd=d.getUTCDay();if(wd===0||wd===6)continue;const iso=d.toISOString().slice(0,10);if(hol.has(iso))continue;
