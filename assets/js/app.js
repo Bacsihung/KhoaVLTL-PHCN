@@ -342,22 +342,23 @@ const RAI=[['201-202','P.201 - 202'],['204-206','P.204 - 206'],['207A','P.207A']
 let STU_RAW=students.slice(),META={},REMOVED=[],EXTRA=[],RM_LOCK=0,DRAG=null,SUP=0,AIR=null;
 const skey=x=>x.n+'|'+(x.d||''),sbyk=k=>students.find(x=>skey(x)===k)||null,RMD=()=>ROOMS2=ROOMS2||{w:{},t7:{},cn:{}};
 const fold=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D');
-const role=x=>{const t=nz(x&&x.t||'');return /bac si|^bs/.test(t)?'BS':/(^| )y si|^ys/.test(t)?'YS':'KTV'};
+const role=x=>{const t=nz(x&&x.t||'');return /sinh vien|^sv( |$)/.test(t)?'SV':/bac si|^bs/.test(t)?'BS':/(^| )y si|^ys/.test(t)?'YS':'KTV'};
 const placed=x=>Object.values((ROOMS2&&ROOMS2[TAB])||{}).some(L=>L.some(p=>p.k===skey(x)));
 const legacy=id=>(SCH[TAB]?.[id]||'').split(',').filter(Boolean).map(x=>{const [n,note]=x.split('|');return{n,note:note||''}});
+const short=x=>x.imp?x.n.replace(/ \((BS|YS|KTV)\)$/,''):x.n.split(' ').slice(-2).join(' ');
 const chip=p=>{const r=/^BS\b/i.test(p.n)?'bs':/^YS\b/i.test(p.n)?'ys':'';return `<span class="chp ${r}" data-lg="${esc(p.n)}" tabindex="0">${esc(p.n)}${p.note?' · '+esc(p.note):''}</span>`};
-const chipK=(p,rm,i)=>{const x=sbyk(p.k),mt=META[p.k]||{},lab=x?role(x)+' '+x.n.split(' ').slice(-2).join(' '):p.k.split('|')[0];return `<span class="chp ${x?role(x).toLowerCase():''} ${ADM?'adm':''}" data-k="${esc(p.k)}" data-room="${rm}" data-idx="${i}" tabindex="0" role="button">${esc(lab)}${mt.star?'<b class="st">*</b>':''}${p.note?` <small>${esc(p.note)}</small>`:''}</span>`};
-const chipPool=x=>{const k=skey(x),mt=META[k]||{};return `<span class="chp ${role(x).toLowerCase()} ${ADM?'adm':''}" data-k="${esc(k)}" data-room="" tabindex="0" role="button">${esc(role(x)+' '+x.n.split(' ').slice(-2).join(' '))}${mt.star?'<b class="st">*</b>':''}</span>`};
+const chipK=(p,rm,i)=>{const x=sbyk(p.k),mt=META[p.k]||{},lab=x?role(x)+' '+short(x):p.k.split('|')[0];return `<span class="chp ${x?role(x).toLowerCase():''} ${ADM?'adm':''}" data-k="${esc(p.k)}" data-room="${rm}" data-idx="${i}" tabindex="0" role="button">${esc(lab)}${mt.star?'<b class="st">*</b>':''}${p.note?` <small>${esc(p.note)}</small>`:''}</span>`};
+const chipPool=x=>{const k=skey(x),mt=META[k]||{};return `<span class="chp ${role(x).toLowerCase()} ${ADM?'adm':''}" data-k="${esc(k)}" data-room="" tabindex="0" role="button">${esc(role(x)+' '+short(x))}${mt.star?'<b class="st">*</b>':''}</span>`};
 const room=(id,t)=>{const srv=ROOMS2&&ROOMS2[TAB],all=srv?(srv[id]||[]):legacy(id),ks=srv&&hideStale()?stuKeys():null,L=ks?all.filter(p=>keyOk(ks,p.k)):all;return `<div class="rm" data-drop="${id}" data-n="${nz(L.map(p=>p.n||p.k).join(' '))}"><h3>${t}<span>${L.length} học viên</span></h3>${(srv?all.map((p,i)=>ks&&!keyOk(ks,p.k)?'':chipK(p,id,i)):L.map(chip)).join('')||`<span class="text-muted">${ADM?'Kéo học viên vào đây':'Chưa có học viên'}</span>`}</div>`};
 const aiRoomHTML=()=>`<div class="card no-print"><div class="card-header">Trợ lý AI – điều động học viên vào phòng <span class="badge badge-pill bg-ok">Gemini</span></div><div class="card-body"><p class="text-muted">Tên học viên được ẩn danh trước khi gửi AI. Ví dụ: “Xếp các bạn chưa phân phòng vào P.207A và P.208 - 209, mỗi phòng tối đa 8 người”.</p><textarea id="air" rows="2" class="form-control mb-2" placeholder="Nhập yêu cầu…"></textarea><button class="btn btn-primary" id="airb">Đề xuất phân phòng</button><div id="aiw" class="mt-3"></div></div></div>`;
-R.rooms=()=>{if(ADM)RMD();head('fa-th-large','Danh sách phân phòng','Sơ đồ phòng và học viên theo từng ca',(ADM||STF?'<a class="btn btn-soft no-print" href="#/diemdanh"><i class="fas fa-user-check"></i> Điểm danh</a> ':'')+'<button class="btn btn-primary no-print" onclick="print()"><i class="fas fa-print"></i> In</button>');
+R.rooms=()=>{if(ADM)RMD();head('fa-th-large','Danh sách phân phòng','Sơ đồ phòng và học viên theo từng ca',(ADM||STF?'<a class="btn btn-soft no-print" href="#/diemdanh"><i class="fas fa-user-check"></i> Điểm danh</a> ':'')+(ADM?'<button class="btn btn-soft no-print" id="impR"><i class="fas fa-file-upload"></i> Tải file excel lên</button> ':'')+'<button class="btn btn-primary no-print" onclick="print()"><i class="fas fa-print"></i> In</button>');
  view.innerHTML=crumb()+(ADM?aiRoomHTML()+poolCard():'')+printHead('Danh sách phân phòng – '+TABS[TAB])+`<div class="card no-print"><div class="card-body d-flex flex-wrap" style="gap:8px">${Object.keys(TABS).map(k=>`<button class="btn ${k===TAB?'btn-primary':'btn-soft'}" data-t="${k}">${WL()[k]}</button>`).join('')}<input class="form-control ml-auto" style="max-width:240px" id="rf" placeholder="Lọc theo tên…" aria-label="Lọc học viên"></div><div class="card-body pt-0 text-muted">${ADM?'Quản trị: nhấn giữ tên rồi kéo vào phòng; bấm tên để sửa ghi chú, dấu *, bỏ khỏi phòng.':'Bấm tên học viên để xem thông tin.'}</div></div>
  <div class="card"><div class="card-header">Khu N4</div><div class="card-body"><div class="row"><div class="col-md-5">${room('201-202','P.201 - 202')}${room('208-209','P.208 - 209')}</div><div class="col-md-2"><div class="hall">HÀNH LANG</div></div><div class="col-md-5">${room('204-206','P.204 - 206')}${room('207A','P.207A')}${room('207B','P.207B')}</div></div></div></div>
  <div class="card"><div class="card-header">Khu N6</div><div class="card-body"><div class="row">${RAI.slice(5).map(r=>`<div class="col-md-6">${room(...r)}</div>`).join('')}</div></div></div>
  <div class="alert alert-warning">${esc(META._note||'Lưu ý: Các bạn có dấu * đúng 07h phải có mặt tại phòng được phân công. Lúc 11h đến 11h30 ở phòng 207A.')}${ADM?' <button class="btn btn-soft btn-sm ml-2 no-print" id="en">✎ Sửa</button>':''}</div>`;
  $$('[data-t]',view).forEach(b=>b.onclick=()=>{TAB=b.dataset.t;R.rooms()});
  $('#rf').oninput=e=>{const k=nz(e.target.value);$$('.rm',view).forEach(r=>r.style.display=!k||r.dataset.n.includes(k)?'':'none')};
- if(ADM){bindRoomAdmin();$('#airb').onclick=aiRooms;$('#en').onclick=async()=>{const t=await ask({title:'Sửa dòng Lưu ý',input:'text',ok:'Lưu'});if(t){META._note=t;saveMeta();audit('Sửa dòng Lưu ý trang phân phòng');R.rooms()}}}};
+ if(ADM){$('#impR').onclick=()=>importRooms();bindRoomAdmin();$('#airb').onclick=aiRooms;$('#en').onclick=async()=>{const t=await ask({title:'Sửa dòng Lưu ý',input:'text',ok:'Lưu'});if(t){META._note=t;saveMeta();audit('Sửa dòng Lưu ý trang phân phòng');R.rooms()}}}};
 function saveRooms(){RM_LOCK=Date.now()+60000;if(!OK||!ADM)return toast('Đã giữ trên máy. Đăng nhập quản trị để lưu lên Drive.',1);
  Promise.all(['w','t7','cn'].map(d=>api({action:'saveRooms2'},{pin:ADM,day:d,rooms:(ROOMS2||{})[d]||{}}))).then(rs=>{const b=rs.find(r=>!r||!r.ok);if(b)toast('Chưa lưu lên Drive: '+(b.error||'lỗi'),1)}).catch(e=>toast('Chưa lưu lên Drive: '+e.message,1))}
 const saveMeta=()=>OK&&ADM&&api({action:'saveMeta'},{pin:ADM,meta:META,removed:REMOVED,extra:EXTRA}).then(r=>{if(!r.ok)toast('Chưa lưu được: '+(r.error||'lỗi'),1)}).catch(e=>toast('Chưa lưu được: '+e.message,1));
@@ -399,10 +400,10 @@ async function delStudent(k){const x=sbyk(k),nm=x?x.n:k.split('|')[0];if(!await 
  ['w','t7','cn'].forEach(d=>Object.keys((ROOMS2||{})[d]||{}).forEach(r=>{ROOMS2[d][r]=ROOMS2[d][r].filter(p=>p.k!==k)}));rebuildStu();saveRooms();saveMeta();audit('Xóa học viên '+nm);
  toast('Đã xóa '+nm,0,()=>{REMOVED=REMOVED.filter(z=>z!==k);rebuildStu();saveMeta();R.rooms()});return true}
 const expiredCard=()=>{const L=students.filter(expired);return L.length?`<div class="card no-print" style="border-left:4px solid var(--no)"><div class="card-header text-danger">⚠ ${L.length} học viên đã hết thời gian thực tập – nên xóa khỏi danh sách</div><div class="card-body">${L.map(x=>`<div class="d-flex align-items-center py-1" style="gap:8px"><span class="flex-fill">${esc(role(x)+' '+x.n)} <small class="text-muted">(đến ${esc(x.to)})</small></span><button class="btn btn-danger btn-sm" data-dx="${esc(skey(x))}">Xóa</button></div>`).join('')}</div></div>`:''};
-function poolCard(){const un=students.filter(x=>!placed(x)),g={BS:[],KTV:[],YS:[]};un.forEach(x=>g[role(x)].push(x));
+function poolCard(){const un=students.filter(x=>!placed(x)),g={BS:[],KTV:[],YS:[],SV:[]};un.forEach(x=>g[role(x)].push(x));
  const col=(a,t)=>`<div class="pc"><b>${t}</b> <span class="badge badge-pill bg-ok">${g[a].length}</span><div class="mt-2">${g[a].map(chipPool).join('')||'<span class="text-muted">—</span>'}</div></div>`,
  rem=REMOVED.map(k=>{const x=STU_RAW.find(y=>skey(y)===k);return x?`<div class="d-flex py-1" style="gap:8px"><span class="flex-fill">${esc(x.n)}</span><button class="btn btn-soft btn-sm" data-rs="${esc(k)}">Khôi phục</button></div>`:''}).join('');
- return expiredCard()+`<div class="card no-print" data-drop="pool"><div class="card-header">Học viên chưa phân phòng <span class="badge badge-pill bg-ok">${un.length}</span></div><div class="card-body"><div class="pool3">${col('BS','Bác sĩ')}${col('KTV','KTY PHCN')}${col('YS','Y sĩ')}</div><div class="d-flex flex-wrap mt-3" style="gap:6px"><input id="xn" class="form-control" style="flex:1;min-width:180px" placeholder="Gõ thêm tên học viên…" aria-label="Tên học viên mới"><select id="xt" class="form-control" style="width:auto"><option value="BS">BS</option><option value="KTV">KTV</option><option value="YS">YS</option></select><button class="btn btn-primary" id="xadd">Thêm</button></div>${rem?`<details class="mt-3"><summary class="text-muted" style="cursor:pointer">Học viên đã xóa (${REMOVED.length}) – khôi phục</summary>${rem}</details>`:''}</div></div>`}
+ return expiredCard()+`<div class="card no-print" data-drop="pool"><div class="card-header">Học viên chưa phân phòng <span class="badge badge-pill bg-ok">${un.length}</span></div><div class="card-body"><div class="pool3">${col('BS','Bác sĩ')}${col('KTV','KTY PHCN')}${col('YS','Y sĩ')}${g.SV.length?col('SV','Sinh viên'):''}</div><div class="d-flex flex-wrap mt-3" style="gap:6px"><input id="xn" class="form-control" style="flex:1;min-width:180px" placeholder="Gõ thêm tên học viên…" aria-label="Tên học viên mới"><select id="xt" class="form-control" style="width:auto"><option value="BS">BS</option><option value="KTV">KTV</option><option value="YS">YS</option></select><button class="btn btn-primary" id="xadd">Thêm</button></div>${rem?`<details class="mt-3"><summary class="text-muted" style="cursor:pointer">Học viên đã xóa (${REMOVED.length}) – khôi phục</summary>${rem}</details>`:''}</div></div>`}
 function bindRoomAdmin(){const a=$('#xadd');if(a)a.onclick=()=>{const n=$('#xn').value.trim().replace(/\s+/g,' ');if(!n)return;const t={BS:'Bác sĩ',KTV:'KTY PHCN',YS:'Y sĩ YHCT'}[$('#xt').value],x={n,d:'',phone:'',t,tg:'',from:'',to:'',note:'',extra:true};if(students.some(y=>skey(y)===skey(x)))return toast('Học viên này đã có trong danh sách',1);EXTRA.push(x);rebuildStu();saveMeta();audit('Thêm học viên '+n);R.rooms()};
  $$('[data-rs]',view).forEach(b=>b.onclick=()=>{REMOVED=REMOVED.filter(z=>z!==b.dataset.rs);rebuildStu();saveMeta();audit('Khôi phục học viên đã xóa');R.rooms()});
  $$('[data-dx]',view).forEach(b=>b.onclick=async()=>{if(await delStudent(b.dataset.dx))R.rooms()})}
@@ -431,6 +432,82 @@ async function expEnd(obj){const d=new Date(),mo='THÁNG '+(d.getMonth()+1)+'/'+
 const paperHTML=r=>`<html><head><meta charset="utf-8"><title>Đề thi</title><style>body{font-family:'Times New Roman';font-size:12pt}.q{margin:8pt 0}.ok{color:#0a7d3a;font-weight:bold}.bad{color:#c00000}</style></head><body><h2 style="text-align:center">ĐỀ THI KẾT THÚC THỰC HÀNH – KHOA VLTL – PHCN</h2><p>Họ tên: <b>${esc(r.n)}</b> – Ngày sinh: ${esc(r.d)}<br>Đối tượng: ${esc(r.t)}${r.ph&&r.t==='Cử nhân PHCN'?' – '+esc(r.ph):''} – Bộ đề số ${r.set}<br>Thời điểm nộp: ${esc(r.at)}<br>Kết quả: ${r.ok}/${r.tot} câu đúng – Điểm: <b>${r.sc}</b>/10</p><hr>${r.qs.map((q,k)=>`<div class="q"><b>Câu ${k+1}.</b> ${esc(q.q)}${q.o.map((t,m)=>`<div class="${m===q.a?'ok':(r.ans[k]===m?'bad':'')}">${'ABCD'[m]}. ${esc(t)}${m===q.a?' ✔':''}${r.ans[k]===m?' ◄ thí sinh chọn':''}</div>`).join('')}</div>`).join('')}</body></html>`;
 function dlr(ix){const r=results[ix];if(!r||!r.qs)return toast('Không có dữ liệu đề thi',1);audit('Tải đề thi của '+r.n);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([paperHTML(r)],{type:'application/msword'}));a.download='de_thi_'+fold(r.n).replace(/\W+/g,'_')+'_de'+r.set+'.doc';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 async function dlPin(ix){const p=await ask({title:'Quản trị viên',msg:'Nhập mật khẩu để tải đề thi của thí sinh.',input:'password',ok:'Tải'});if(!p)return;if(!OK)return toast('Chưa cấu hình kết nối Drive',1);try{const r=await api({action:'auth'},{pin:p});r.ok?dlr(ix):toast('Sai mật khẩu',1)}catch(e){toast('Không kết nối được máy chủ',1)}}
+/* ===== Tải file Excel phân phòng (chỉ Quản trị viên) ===== */
+const impClean=s=>String(s==null?'':s).normalize('NFC').replace(/\s+/g,' ').trim();
+const impLow=s=>impClean(s).toLowerCase();
+const impBase=n=>impClean(n).replace(/ \((BS|YS|KTV)\)$/,'');
+
+/* Tiêu đề cột → mã phòng trong web ('' = chưa nhận ra) */
+function impRoomId(h){const t=fold(h).toUpperCase().replace(/6\.20(1\d)/g,'6.2$1');
+  const six=t.match(/6\.21[3-6]/);if(six)return six[0];
+  if(/207\s*B/.test(t))return'207B';if(/207/.test(t))return'207A';
+  if(/20[46]/.test(t))return'204-206';if(/20[89]/.test(t))return'208-209';if(/20[12]/.test(t))return'201-202';return''}
+
+/* "KTV Văn Quốc 11/2/27*" → {role:'KTV', name:'Văn Quốc', note:'11/2/27', star:true} */
+function impCell(v){const star=String(v).includes('*'),m=impClean(String(v).replace(/\*/g,' ')).match(/^(BS|YS|KTV|CN|SV)\s+(.+)$/i);
+  if(!m)return null;const role=m[1].toUpperCase()==='CN'?'KTV':m[1].toUpperCase(),w=m[2].split(' ');
+  let i=w.findIndex((x,j)=>j>0&&(/^\d{1,2}\/\d{1,2}/.test(x)||/^nghi$/i.test(fold(x))));if(i<0)i=w.length;
+  return{role,name:w.slice(0,i).join(' '),note:w.slice(i).join(' '),star}}
+
+function impParse(rows){const isH=c=>/^(toi )?phong /.test(fold(impLow(c)));
+  const h=rows.findIndex(r=>r.filter(isH).length>=3);if(h<0)return null;
+  const cols=rows[h].map((c,i)=>isH(c)?{i,title:impClean(c),room:impRoomId(c),ca:/^toi /.test(fold(impLow(c)))?'tối':'',items:[]}:null).filter(Boolean),skipped=[];
+  for(let r=h+1;r<rows.length;r++){const cells=cols.map(c=>impClean(rows[r][c.i]));
+    if(cells.every(x=>!x))break;   // dòng trống: hết bảng, phần dưới là ghi chú
+    cells.forEach((v,j)=>{if(!v)return;const p=impCell(v);p?cols[j].items.push(p):skipped.push(v)})}
+  return{title:impClean((rows[0]||[])[0]),cols,skipped}}
+
+/* Đối chiếu với danh sách học viên (kể cả người đã xóa để khôi phục) */
+function impMatch(p){const all=STU_RAW.concat(EXTRA).filter(x=>x.n);
+  const find=f=>{const c=f(p.name);return all.filter(x=>{const n=f(impBase(x.n));return n===c||n.endsWith(' '+c)})};
+  let L=find(impLow);if(!L.length)L=find(s=>fold(impLow(s)));
+  L=L.filter(x=>(p.role==='SV')===(role(x)==='SV'));
+  const same=L.filter(x=>role(x)===p.role);if(same.length)L=same;
+  if(L.length>1){const d=p.note.match(/^(\d{1,2})\/(\d{1,2})/),D=L.filter(x=>{const t=parseDMY(x.to);return d&&t&&t.getDate()===+d[1]&&t.getMonth()+1===+d[2]});if(D.length)L=D}
+  const seen=new Set();return L.filter(x=>!seen.has(skey(x))&&seen.add(skey(x)))}
+
+function importRooms(){const f=document.createElement('input');f.type='file';f.accept='.xlsx,.xls';
+  f.onchange=async()=>{const file=f.files[0];if(!file)return;
+    if(typeof XLSX==='undefined')return toast('Chưa tải thư viện Excel',1);
+    try{const wb=XLSX.read(await file.arrayBuffer()),data=impParse(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}));
+      if(!data||!data.cols.some(c=>c.items.length))return toast('Không tìm thấy dòng tiêu đề “PHÒNG …” hoặc bảng không có học viên',1);
+      impPreview(data)}catch(e){toast('Không đọc được file: '+e.message,1)}};
+  f.click()}
+
+function impPreview(data){const E=[];data.cols.forEach((c,j)=>c.items.forEach(p=>E.push({...p,j,L:impMatch(p)})));
+  const nNew=E.filter(e=>!e.L.length).length,nDup=E.filter(e=>e.L.length>1).length;
+  const opts=(cur)=>'<option value="">— Bỏ qua —</option>'+RAI.map(([id,n])=>`<option value="${id}" ${id===cur?'selected':''}>${n}</option>`).join('');
+  const m=modal(`<h5>${esc(data.title||'Phân phòng từ file Excel')}</h5>
+  <div style="max-height:60vh;overflow:auto;text-align:left">
+  ${STU_SRC?'':'<div class="alert alert-warning">Chưa đọc được danh sách học viên trên Drive: nhiều người có thể bị thêm trùng. Nên đóng và đợi tải xong.</div>'}
+  <p>${E.length} lượt học viên · <b>${nNew}</b> thêm mới · <b>${nDup}</b> trùng tên cần chọn${data.skipped.length?' · Bỏ qua: '+esc(data.skipped.join('; ')):''}</p>
+  <label>Ca áp dụng</label><select class="form-control mb-2" id="it">${Object.entries(TABS).map(([k,n])=>`<option value="${k}" ${k===TAB?'selected':''}>${n}</option>`).join('')}</select>
+  <label><input type="checkbox" id="ir" checked> Thay toàn bộ phân phòng cũ của ca này</label>
+  <table class="tbl"><tr><th>Cột trong file</th><th>Phòng trên web</th></tr>${data.cols.filter(c=>c.items.length).map(c=>`<tr><td>${esc(c.title)} (${c.items.length})</td><td><select class="form-control" data-col="${data.cols.indexOf(c)}">${opts(c.room)}</select></td></tr>`).join('')}</table>
+  <table class="tbl mt-2"><tr><th>Trong file</th><th>Đối chiếu</th></tr>${E.map((e,i)=>`<tr><td>${esc(e.role+' '+e.name)}${e.star?'<b class="text-danger">*</b>':''} <small class="text-muted">${esc(e.note)}</small></td><td>${e.L.length?`<select class="form-control" data-e="${i}">${e.L.map((x,k)=>`<option value="${k}">${esc(x.n+(x.d?' – '+x.d:'')+(x.to?' (đến '+x.to+')':''))}</option>`).join('')}<option value="new">+ Thêm mới</option></select>${e.L.length>1?'<small class="text-danger">Trùng tên, vui lòng kiểm tra</small>':''}`:'<span class="badge badge-pill bg-ok">Thêm mới</span>'}</td></tr>`).join('')}</table></div>
+  <div class="d-flex mt-3" style="gap:8px"><button class="btn btn-primary" id="iok">Áp dụng</button><button class="btn btn-soft" id="ic">Hủy</button></div>`);
+  $('#ic',m).onclick=()=>m.remove();
+  $('#iok',m).onclick=()=>{const rooms=$$('[data-col]',m).reduce((o,s)=>(o[s.dataset.col]=s.value,o),{});
+    if(!Object.values(rooms).some(Boolean))return toast('Chưa chọn phòng cho cột nào',1);
+    $$('[data-e]',m).forEach(s=>E[+s.dataset.e].pick=s.value);
+    impApply(data,E,rooms,$('#it',m).value,$('#ir',m).checked);m.remove()}}
+
+async function impSave(){RM_LOCK=Date.now()+60000;rebuildStu();await saveMeta();saveRooms();R.rooms()}   // lưu học viên trước, phòng sau
+
+function impApply(data,E,rooms,tab,replace){const snap=JSON.stringify({ROOMS2:RMD(),META,EXTRA,REMOVED});
+  const out=replace?{}:JSON.parse(JSON.stringify(RMD()[tab]||{}));let added=0,n=0;
+  E.forEach(e=>{const to=rooms[e.j];if(!to)return;
+    let x=e.L.length&&e.pick!=='new'?e.L[+(e.pick||0)]:null;
+    if(!x){const mine=y=>y.imp&&impLow(impBase(y.n))===impLow(e.name);x=EXTRA.find(y=>mine(y)&&role(y)===e.role);
+      if(!x){const clash=STU_RAW.concat(EXTRA).some(y=>skey(y)===e.name+'|');
+        x={n:clash?e.name+' ('+e.role+')':e.name,d:'',phone:'',t:{BS:'Bác sĩ',KTV:'KTY PHCN',YS:'Y sĩ YHCT',SV:'Sinh viên'}[e.role],tg:'',from:'',to:'',note:'',extra:true,imp:true};
+        EXTRA.push(x);added++}}
+    const k=skey(x),note=[data.cols[e.j].ca,e.note].filter(Boolean).join(' '),L=out[to]=out[to]||[];
+    REMOVED=REMOVED.filter(z=>z!==k);META[k]={...META[k],star:e.star};
+    if(!L.some(p=>p.k===k&&(p.note||'')===note)){L.push({k,note});n++}});
+  RMD()[tab]=out;TAB=tab;impSave();
+  audit('Tải file Excel phân phòng ('+TABS[tab]+'): '+n+' lượt, thêm mới '+added);
+  toast('Đã xếp '+n+' lượt học viên, thêm mới '+added,0,()=>{const s=JSON.parse(snap);ROOMS2=s.ROOMS2;META=s.META;EXTRA=s.EXTRA;REMOVED=s.REMOVED;impSave()})}
 /* --- Trợ lý AI: phân phòng (tên được ẩn danh) --- */
 function nameVariants(k){const x=sbyk(k);if(!x)return[];const t=x.n.trim().split(/\s+/),v=[x.n];if(t.length>=3)v.push(t.slice(-2).join(' '));const one=t[t.length-1];if(one.length>=3&&students.filter(y=>fold(y.n).toLowerCase().split(/\s+/).pop()===fold(one).toLowerCase()).length===1)v.push(one);return v}
 function maskText(text,items){const orig=text.normalize('NFC'),f=fold(orig).toLowerCase(),g={};items.forEach(it=>{const n=fold(it.name).toLowerCase().trim();if(n.length>=3)(g[n]=g[n]||[]).push(it.id)});const hits=[];
