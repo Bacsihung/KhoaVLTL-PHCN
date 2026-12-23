@@ -78,7 +78,7 @@ buildMenu();
 try{new PerfectScrollbar('#menu')}catch(e){}
 $('#btnSb').onclick=()=>innerWidth>991?document.body.classList.toggle('mini'):document.body.classList.toggle('open');
 $('#sbMask').onclick=()=>document.body.classList.remove('open');
-$('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('vltl_theme',t)}catch(e){}};
+$$('.theme-sw').forEach(b=>b.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('vltl_theme',t)}catch(e){}});
 $('#btnAdm').onclick=()=>{location.hash=ROLE==='hv'?'#/':'#/khoa'};
 $('#btnBell').onclick=()=>openBell();
 
@@ -994,6 +994,28 @@ const ROLE_NAME={admin:'Quản trị viên',staff:'Nhân viên khoa',hv:'Học v
 const ALLOW={staff:['','khoa','daotao','phanphong','diemdanh','nghiphep'],hv:['','noiquy','phanphong','doituong','kythuat','bangkiem','ontap','thi','nghiphep']};
 const allowed=p=>ROLE==='admin'||(ALLOW[ROLE]||[]).indexOf(p)>=0;
 let LG_ROLE='';
+/* ===== Hiệu ứng đăng nhập ===== */
+let FXB=false,GO_HTML='';
+const fxWait=t=>new Promise(r=>setTimeout(r,t)),fxCalm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function lgState(s){const box=$('.login-box'),b=$('#loginGo');if(!GO_HTML)GO_HTML=b.innerHTML;box.classList.remove('busy','ok');if(s)box.classList.add(s);b.disabled=!!s;
+ b.innerHTML=s==='busy'?'<span class="fx-spin"></span>':s==='ok'?'<svg class="fx-tick" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 7"/></svg>':GO_HTML}
+const fxSeen=el=>{if(!el)return null;const r=el.getBoundingClientRect(),p=el.closest('.sb-name');return r.width&&r.right>0&&r.left<innerWidth&&!(p&&+getComputedStyle(p).opacity<.5)?r:null};
+async function flyIn(enter){if(FXB)return;if(fxCalm()){enter();lgState('');return}FXB=true;
+ const L=$('#login'),src=$$('[data-s]',L),from=src.map(e=>e.getBoundingClientRect());
+ const C=src.map((el,i)=>{const c=el.cloneNode(true),s=getComputedStyle(el),a=from[i];c.removeAttribute('data-s');
+  ['fontFamily','fontSize','fontWeight','lineHeight','color','textTransform','letterSpacing','whiteSpace'].forEach(k=>c.style[k]=s[k]);
+  c.classList.add('fx-fly');c.style.width=a.width+'px';c.style.height=a.height+'px';c.style.transform=`translate(${a.left}px,${a.top}px)`;document.body.appendChild(c);el.style.visibility='hidden';return c});
+ let dst=[];
+ try{L.classList.add('fx-out');$$('.login-box,.on-login',L).forEach(e=>e.animate({opacity:0},{duration:420,fill:'forwards'}));await fxWait(250);
+  enter();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  dst=$$('[data-f]');const logo=fxSeen($('.sb-logo img'))||fxSeen($('.hd-brand img'));
+  C.forEach((c,i)=>{const a=from[i],el=i?dst[i-1]:null,b=i?fxSeen(el):logo,t=b||logo||{left:16,top:16};
+   if(b&&el)el.style.visibility='hidden';
+   c.animate([{transform:`translate(${a.left}px,${a.top}px) scale(1)`,opacity:1},{transform:`translate(${t.left}px,${t.top}px) scale(${b?b.width/a.width:.15})`,opacity:b?1:0}],{duration:1100,delay:i*45,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'})});
+  L.animate([{clipPath:'circle(150% at 0 0)'},{clipPath:'circle(0% at 0 0)'}],{duration:1100,delay:350,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'});
+  $('.app-main').animate([{opacity:0,transform:'translateY(28px)'},{opacity:1,transform:'none'}],{duration:700,delay:700,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});
+  await fxWait(1550)}
+ finally{C.forEach(c=>c.remove());[...src,...dst].forEach(e=>e.style.visibility='');L.classList.remove('fx-out');[L,...$$('.login-box,.on-login',L)].forEach(e=>e.getAnimations().forEach(a=>{if(a.effect.getKeyframes().some(k=>k.clipPath||k.opacity!=null)&&a.playState==='finished')a.cancel()}));lgState('');FXB=false}}
 function showLogin(){document.documentElement.classList.add('is-login');loginPick('')}
 function hideLogin(){document.documentElement.classList.remove('is-login')}
 function loginPick(r){LG_ROLE=r;$$('.login-role').forEach(b=>{b.classList.toggle('on',b.dataset.role===r);b.setAttribute('aria-pressed',String(b.dataset.role===r))});
@@ -1006,16 +1028,17 @@ function enterApp(role,tok,pin){ROLE=role;ADM=role==='admin'?tok:'';STF=role==='
  buildMenu();audit('Đăng nhập: '+ROLE_NAME[role],ROLE_NAME[role]);bellUpdate();startApp();
  const to=role==='hv'?'#/':'#/khoa';if(location.hash===to||(to==='#/'&&!location.hash))route();else location.hash=to}
 function initLogin(){const L=$('#login');if(!L)return;
- $$('.login-role').forEach(b=>b.onclick=()=>{const r=b.dataset.role;if(r==='hv')enterApp('hv','');else loginPick(r)});
+ $$('.login-role').forEach(b=>b.onclick=()=>{const r=b.dataset.role;if(r==='hv')flyIn(()=>enterApp('hv',''));else loginPick(r)});
  $('#loginEye').onclick=()=>{const i=$('#loginPin');i.type=i.type==='password'?'text':'password'};
- $('#loginForm').onsubmit=async e=>{e.preventDefault();const p=$('#loginPin').value,btn=$('#loginGo'),er=$('#loginErr');if(!p)return;$('#loginPin').blur();btn.disabled=true;er.textContent='';
+ $('#loginForm').onsubmit=async e=>{e.preventDefault();const p=$('#loginPin').value,btn=$('#loginGo'),er=$('#loginErr');if(!p)return;$('#loginPin').blur();er.classList.add('info');er.textContent='Đang xác thực…';lgState('busy');let done=false;const t0=Date.now();
   try{if(!OK)throw new Error('chưa cấu hình kết nối máy chủ');const r=await api({action:'authRole'},{pin:p});
-   if(r&&r.ok&&r.role===LG_ROLE)enterApp(r.role,r.tok||p,p);
+   await fxWait(Math.max(0,700-(Date.now()-t0)));er.classList.remove('info');
+   if(r&&r.ok&&r.role===LG_ROLE){done=true;er.classList.add('info');er.textContent='Xác thực thành công';lgState('ok');await fxWait(900);await flyIn(()=>enterApp(r.role,r.tok||p,p));er.textContent=''}
    else if(r&&r.ok)er.textContent='Mật khẩu này thuộc vai trò '+ROLE_NAME[r.role]+'. Hãy chọn đúng vai trò ở trên.';
    else if(r&&r.error==='action')er.textContent='Máy chủ chưa cập nhật Apps Script (thiếu action authRole).';
    else if(r&&r.error==='busy')er.textContent='Máy chủ đang bận, hãy thử lại sau ít phút.';
    else er.textContent='Sai mật khẩu.'}
-  catch(x){er.textContent='Không kết nối được máy chủ: '+(x.message||x)}finally{btn.disabled=false}}}
+  catch(x){er.classList.remove('info');er.textContent='Không kết nối được máy chủ: '+(x.message||x)}finally{if(!done){lgState('');const bx=$('.login-box');bx.classList.add('shake');setTimeout(()=>bx.classList.remove('shake'),450)}}}}
 async function doLogout(){if(!await ask({title:'Đăng xuất',msg:'Bạn muốn đăng xuất khỏi tài khoản '+(ROLE_NAME[ROLE]||'')+'?',ok:'Đăng xuất'}))return;
  audit('Đăng xuất',ROLE_NAME[ROLE]);ADM='';STF='';KH_PIN='';ROLE='';try{['vltl_adm','vltl_stf','vltl_role','vltl_kh_base'].forEach(k=>sessionStorage.removeItem(k))}catch(e){}
  clearInterval(RTP);document.body.classList.remove('open');location.hash='';buildMenu();showLogin()}
