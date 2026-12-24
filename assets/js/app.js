@@ -1117,20 +1117,54 @@ function kremainingWorkdays(q,year,holidays){const qm=String(q).match(/\d+/);q=q
  for(let t=from;t<=end;t+=864e5){const d=new Date(t),wd=d.getUTCDay();if(wd!==0&&wd!==6&&!hol.has(d.toISOString().slice(0,10)))n++}return n}
 const kfixed=n=>Number(n).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const kneed=(target,actual,units)=>units>0?Math.max(0,(Number(target)||0)-(Number(actual)||0))/units:null;
-function kctBlock(title,b,remainingDays){if(!b)return'';const need=Number.isFinite(remainingDays),weeks=need?remainingDays/5:0,
- visit100=need?kneed(b.l100,b.luot,remainingDays):null,visit120=need?kneed(b.l120,b.luot,remainingDays):null,
- revenue100=need?kneed(b.d100,b.dt,weeks):null,revenue120=need?kneed((Number(b.d100)||0)*1.2,b.dt,weeks):null,
- needVisits=need?`<tr><td colspan="2"><small class="text-muted">Cần bình quân mỗi ngày còn lại (${remainingDays} ngày làm việc): ${visit100===null?'—':kfixed(visit100)+' lượt/ngày để đạt 100%'} · ${visit120===null?'—':kfixed(visit120)+' lượt/ngày để đạt 120%'}</small></td></tr>`:'',
- needRevenue=need?`<tr><td colspan="2"><small class="text-muted">Cần bình quân mỗi tuần làm việc (quy đổi 5 ngày; còn ${kfd(weeks)} tuần): ${revenue100===null?'—':kfixed(revenue100)+' đ/tuần để đạt 100%'} · ${revenue120===null?'—':kfixed(revenue120)+' đ/tuần để đạt 120%'}</small></td></tr>`:'';
- return `<div class="k-cb mb-3"><div class="k-ctt"><h4 class="mb-2">${esc(title)}</h4></div><table class="table table-sm table-borderless mb-0" style="font-size:.8rem">
- <tr><td>Ngày làm việc</td><td class="text-right">${knf(b.days)}</td></tr><tr><td>Lượt (100%)</td><td class="text-right">${knf(b.l100)}</td></tr><tr><td>Lượt (120%)</td><td class="text-right">${knf(b.l120)}</td></tr>
- <tr><td>Đã thực hiện</td><td class="text-right font-weight-bold">${knf(b.luot)}</td></tr><tr><td colspan="2"><small>Tiến độ 100%</small>${kbar(b.pl100)}<small>Tiến độ 120%</small>${kbar(kprogress(b.luot,b.l120))}</td></tr>${needVisits}
- <tr><td>Doanh thu 100%</td><td class="text-right">${knf(b.d100)}</td></tr><tr><td>Doanh thu 120%</td><td class="text-right">${knf((Number(b.d100)||0)*1.2)}</td></tr><tr><td>Đã thu</td><td class="text-right font-weight-bold">${knf(b.dt)}</td></tr><tr><td colspan="2"><small>Tiến độ 100%</small>${kbar(b.pd100)}<small>Tiến độ 120%</small>${kbar(kprogress(b.dt,Number(b.d100)*1.2))}</td></tr>${needRevenue}</table></div>`}
+/* ---- Chỉ tiêu: số nhập là LŨY KẾ từ đầu quý đến ngày chọn ---- */
+let CT_PER=0,CT_SURE='',CT_DRAFT={d:'',l:'',r:''},CT_MSG='';
+const ctN=x=>Math.round(Number(x)||0).toLocaleString('vi-VN'),ctNum=s=>Number(String(s).replace(/\D/g,'')),ctD=s=>s.split('-').reverse().join('/');
+const ctQ=t=>Number((String(t.quy).match(/\d+/)||[1])[0]);
+function ctLog(t){const q=ctQ(t);return(t.log||[]).filter(e=>+e.d.slice(0,4)===+t.nam&&Math.ceil(+e.d.slice(5,7)/3)===q).sort((a,b)=>a.d.localeCompare(b.d))}
+function ctData(t){const log=ctLog(t);
+ if(!CT_PER){const e=log[log.length-1],b=t.q;return{b,l:e?e.l:b.luot,r:e?e.r:b.dt,note:e?'Lũy kế đến ngày '+ctD(e.d):'Số liệu từ sheet CHỈ TIÊU'}}
+ const b=t.months[CT_PER-1],m=(ctQ(t)-1)*3+CT_PER,mm=d=>+d.slice(5,7);
+ if(!log.length)return{b,l:b.luot,r:b.dt,note:'Số liệu từ sheet CHỈ TIÊU'};
+ const cur=log.filter(e=>mm(e.d)===m).pop(),prev=log.filter(e=>mm(e.d)<m).pop();
+ if(!cur)return{b,note:'Chưa có lần nhập nào trong tháng này'};
+ if(CT_PER>1&&!prev)return{b,note:'Cần nhập số lũy kế cuối tháng trước để tách số của tháng này'};
+ return{b,l:cur.l-(prev?prev.l:0),r:cur.r-(prev?prev.r:0),note:'Đến ngày '+ctD(cur.d)+(prev?', trừ số lũy kế ngày '+ctD(prev.d):'')}}
+function ctCard(title,v,t100,unit,left,weekly){const has=v!==undefined,p=has&&t100>0?v/t100:0,max=Math.max(1.3,p);
+ const ms=[1,1.2].map(k=>{const g=Math.ceil((Number(t100)||0)*k),df=v-g,u=weekly?left/5:left;
+  return`<div class="ct-ms">Mốc ${k*100}%: <b>${ctN(g)}${unit}</b> ${!has||!g?'':df>=0?`<span class="ct-ok">✓ Đã đạt, vượt ${ctN(df)}${unit}</span>`:`<span class="ct-no">Còn thiếu ${ctN(-df)}${unit}${u>0?` · cần ${ctN(-df/u)}${unit}/${weekly?'tuần':'ngày'}`:''}</span>`}</div>`}).join('');
+ return`<div class="col-lg-6"><div class="ct-box"><h6>${title}</h6><div class="ct-big">${has?ctN(v)+unit:'—'}</div><div class="ct-pct">${has?kfixed(p*100)+'%':''}</div>
+ <div class="ct-bar"><div class="ct-fill" style="width:${Math.max(0,p/max*100)}%"></div>${[1,1.2].map(k=>`<span class="ct-mk" style="left:${k/max*100}%"><i>${k*100}%</i></span>`).join('')}</div>${ms}</div></div>`}
+function ctForm(t){const q=ctQ(t),iso=(m,d)=>t.nam+'-'+kpad(m)+'-'+kpad(d),min=iso(q*3-2,1),max=iso(q*3,new Date(t.nam,q*3,0).getDate()),td=kToday(),log=ctLog(t);
+ if(!CT_DRAFT.d)CT_DRAFT.d=td<min?min:td>max?max:td;
+ return`<hr><h6>Nhập số đã thực hiện <small class="text-muted">(tổng từ đầu quý đến ngày chọn)</small></h6>
+ <form id="ct-f" class="form-row align-items-end"><div class="col-md-3 mb-2"><label>Tính đến ngày</label><input type="date" class="form-control" id="ct-d" min="${min}" max="${max}" value="${CT_DRAFT.d}" required></div>
+ <div class="col-md-3 mb-2"><label>Số lượt đã thực hiện</label><input class="form-control" id="ct-l" inputmode="numeric" value="${CT_DRAFT.l}" required></div>
+ <div class="col-md-4 mb-2"><label>Doanh thu đã thực hiện (đ)</label><input class="form-control" id="ct-r" inputmode="numeric" value="${CT_DRAFT.r}" required></div>
+ <div class="col-md-2 mb-2"><button class="btn btn-primary btn-block" id="ct-s">Lưu</button></div></form><div class="small text-muted" id="ct-msg" role="status">${esc(CT_MSG)}</div>
+ ${log.length?`<div class="table-responsive"><table class="table table-sm mb-0"><tr><th>Đến ngày</th><th class="text-right">Lượt lũy kế</th><th class="text-right">Doanh thu lũy kế</th><th></th></tr>${log.slice().reverse().map(e=>`<tr><td>${ctD(e.d)}</td><td class="text-right">${ctN(e.l)}</td><td class="text-right">${ctN(e.r)} đ</td><td class="text-right text-nowrap"><button type="button" class="btn btn-sm btn-soft" data-ed="${e.d}">Sửa</button> <button type="button" class="btn btn-sm btn-soft" data-del="${e.d}">${CT_SURE==='x'+e.d?'Xác nhận xóa':'Xóa'}</button></td></tr>`).join('')}</table></div>`:''}`}
+async function ctSend(rec){if(!await kEnsurePin())return;const b=$('#ct-s');if(b)b.disabled=true;
+ try{await kcall('webTarget',{pin:KH_PIN,rec});CT_SURE='';CT_DRAFT={d:'',l:'',r:''};CT_MSG=(rec.del?'Đã xóa ngày ':'Đã lưu số đến ngày ')+ctD(rec.d);document.activeElement&&document.activeElement.blur();await kload(true);toast(CT_MSG)}
+ catch(e){kbadPin(e);toast(/Action không hợp lệ/.test(e.message)?'Apps Script chưa cập nhật: dán MapQLK.gs mới và triển khai lại':'Chưa lưu được: '+e.message,1);if(b)b.disabled=false}}
+function ctBind(t){const el=$('#k-ct');
+ $$('[data-per]',el).forEach(b=>b.onclick=()=>{CT_PER=+b.dataset.per;krenderTarget()});
+ const f=$('#ct-f',el);if(!f)return;const keep=()=>{CT_DRAFT={d:$('#ct-d').value,l:$('#ct-l').value,r:$('#ct-r').value};CT_SURE='';$('#ct-s').textContent='Lưu'};
+ f.oninput=e=>{if(e.target.id!=='ct-d')e.target.value=/\d/.test(e.target.value)?ctN(ctNum(e.target.value)):'';keep()};
+ f.onsubmit=e=>{e.preventDefault();const rec={d:$('#ct-d').value,l:ctNum($('#ct-l').value),r:ctNum($('#ct-r').value)},log=ctLog(t),
+   low=log.some(x=>x.d<rec.d&&(x.l>rec.l||x.r>rec.r))||log.some(x=>x.d>rec.d&&(x.l<rec.l||x.r<rec.r)),dup=log.some(x=>x.d===rec.d);
+  if((dup||low)&&CT_SURE!==rec.d){CT_SURE=rec.d;$('#ct-s').textContent='Vẫn lưu';$('#ct-msg').textContent=low?'Lưu ý: số lũy kế không tăng dần theo ngày. Kiểm tra lại, hoặc bấm “Vẫn lưu”.':'Ngày này đã có số liệu, bấm “Vẫn lưu” để ghi đè.';return}
+  ctSend(rec)};
+ $$('[data-ed]',el).forEach(b=>b.onclick=()=>{const x=ctLog(t).find(e=>e.d===b.dataset.ed);CT_DRAFT={d:x.d,l:ctN(x.l),r:ctN(x.r)};CT_SURE=x.d;krenderTarget();$('#ct-l').focus()});
+ $$('[data-del]',el).forEach(b=>b.onclick=()=>{if(CT_SURE==='x'+b.dataset.del)ctSend({d:b.dataset.del,del:true});else{CT_SURE='x'+b.dataset.del;krenderTarget()}})}
 function krenderTarget(){const t=KH.d&&KH.d.target,el=$('#k-ct');if(!el)return;
  if(!t){el.innerHTML='<div class="card"><div class="card-body"><span class="k-none">Chưa có sheet CHỈ TIÊU.</span></div></div>';return}
- const o=KH.ct,remainingDays=kremainingWorkdays(t.quy,t.nam,KH.base&&KH.base.holidays);
- el.innerHTML=`<div class="card k-ctc"><button type="button" class="card-header k-cth" aria-expanded="${o}" aria-controls="k-ct-content" data-kct="1"><span><i class="fas fa-chart-line" aria-hidden="true"></i> Chỉ tiêu quý ${esc(t.quy)}/${esc(t.nam)}</span><span class="d-flex align-items-center" style="gap:12px"><span class="text-muted k-cts">Lượt ${kpc(t.q&&t.q.pl100)} · Doanh thu ${kpc(t.q&&t.q.pd100)}</span><i class="fas ${o?'fa-chevron-up':'fa-chevron-down'}" aria-hidden="true"></i></span></button>
-  <div id="k-ct-content" class="card-body"${o?'':' hidden'}><div class="row"><div class="col-md-6">${kctBlock('QUÝ '+t.quy,t.q,remainingDays)}</div><div class="col-md-6">${kctBlock(t.monthLabel||'Tháng hiện tại',t.m)}</div></div></div></div>`}
+ if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;   // đang gõ thì không vẽ lại
+ const o=KH.ct,x=ctData(t),left=CT_PER?(CT_PER===t.cur?t.m.daysLeft:0):t.q.daysLeft;
+ const tabs=['Quý '+ctQ(t),...t.months.map(m=>m.label)].map((n,i)=>`<button type="button" class="btn btn-sm ${i===CT_PER?'btn-primary':'btn-soft'} mr-1 mb-2" data-per="${i}">${esc(n)}</button>`).join('');
+ el.innerHTML=`<div class="card k-ctc"><button type="button" class="card-header k-cth" aria-expanded="${o}" aria-controls="k-ct-content" data-kct="1"><span><i class="fas fa-chart-line" aria-hidden="true"></i> Chỉ tiêu quý ${esc(t.quy)}/${esc(t.nam)}</span><i class="fas ${o?'fa-chevron-up':'fa-chevron-down'}" aria-hidden="true"></i></button>
+ <div id="k-ct-content" class="card-body"${o?'':' hidden'}>${tabs}<div class="small text-muted mb-2">${esc(x.note)} · ${ctN(x.b.days)} ngày làm việc</div>
+ <div class="row">${ctCard('Lượt thực hiện',x.l,x.b.l100,' lượt',left)}${ctCard('Doanh thu',x.r,x.b.d100,' đ',left,true)}</div>${ADM?ctForm(t):''}</div></div>`;
+ ctBind(t)}
 function krenderLate(){const L=KH.d.late,el=$('#k-late');if(!el)return;
  if(L===null){el.innerHTML='<span class="k-none">Chưa có sheet VÀO TRỄ RA SỚM.</span>';return}
  el.innerHTML=L.length?L.map(x=>{const p=KH.base.staff.find(s=>s.code===x.code),nm=p?(p.title?KTT[p.title]+' ':'')+p.name:x.code,badge=x.over?'bad':x.n>=x.lim?'warn':'ok';
