@@ -1014,7 +1014,8 @@ async function flyIn(enter){if(FXB)return;if(fxCalm()){enter();lgState('');retur
    c.animate([{transform:`translate(${a.left}px,${a.top}px) scale(1)`,opacity:1},{transform:`translate(${t.left}px,${t.top}px) scale(${b?b.width/a.width:.15})`,opacity:b?1:0}],{duration:1100,delay:i*45,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'})});
   L.animate([{clipPath:'circle(150% at 0 0)'},{clipPath:'circle(0% at 0 0)'}],{duration:1100,delay:350,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'});
   $('.app-main').animate([{opacity:0,transform:'translateY(28px)'},{opacity:1,transform:'none'}],{duration:700,delay:700,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});
-  await fxWait(1550)}
+  $('.app-bg').animate([{clipPath:'circle(0% at 0 0)'},{clipPath:'circle(150% at 0 0)'}],{duration:1200,delay:1400,easing:'cubic-bezier(.45,0,.2,1)',fill:'backwards'});
+  await fxWait(2650)}
  finally{C.forEach(c=>c.remove());[...src,...dst].forEach(e=>e.style.visibility='');L.classList.remove('fx-out');[L,...$$('.login-box,.on-login',L)].forEach(e=>e.getAnimations().forEach(a=>{if(a.effect.getKeyframes().some(k=>k.clipPath||k.opacity!=null)&&a.playState==='finished')a.cancel()}));lgState('');FXB=false}}
 function showLogin(){document.documentElement.classList.add('is-login');loginPick('')}
 function hideLogin(){document.documentElement.classList.remove('is-login')}
