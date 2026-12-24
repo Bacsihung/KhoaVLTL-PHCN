@@ -900,3 +900,17 @@ body{transition:--sbw .42s cubic-bezier(.32,.72,0,1),background-color .2s ease}
   body.mini:has(.app-sidebar:hover) .sb-scroll h6::after,body.mini:has(.app-sidebar :focus-visible) .sb-scroll h6::after{content:none}
 }
 @media(prefers-reduced-motion:reduce){body,.app-sidebar{transition:none}}
+
+/* ===== Chỉ tiêu ===== */
+.ct-box{border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+.ct-big{font-size:clamp(24px,4vw,30px);font-weight:700;color:var(--hd)}.ct-pct{font-size:19px;font-weight:700;color:var(--brand-500);min-height:28px}
+.ct-bar{position:relative;height:14px;border-radius:7px;background:var(--bd);margin:26px 0 14px}
+.ct-fill{position:relative;height:100%;border-radius:7px;overflow:hidden;background:linear-gradient(90deg,#465fff,#12a35b);animation:ctGrow 1s cubic-bezier(.22,1,.36,1)}
+.ct-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);transform:translateX(-100%);animation:ctShine 2.2s ease-in-out infinite}
+@keyframes ctGrow{from{width:0}}@keyframes ctShine{60%,100%{transform:translateX(100%)}}
+.ct-mk{position:absolute;top:-4px;height:22px;border-left:2px dashed var(--hd)}.ct-mk i{position:absolute;bottom:22px;transform:translateX(-50%);font-size:11.5px}
+.ct-ms{font-size:13px;margin-top:6px}.ct-ok{color:#027a48;font-weight:600}.ct-no{color:#b54708;font-weight:600}
+html[data-theme=dark] .ct-ok{color:#32d583}html[data-theme=dark] .ct-no{color:#fdb022}
+@media(prefers-reduced-motion:reduce){.ct-fill,.ct-fill::after{animation:none}}
+
+.ct-box h6{font-size:14px;font-weight:600;color:var(--mut)}
